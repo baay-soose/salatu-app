@@ -11,6 +11,10 @@ class CommunityCreate(BaseModel):
     description: str | None = None
 
 
+class CommunityJoin(BaseModel):
+    code_invitation: str
+
+
 class CommunityRead(BaseModel):
     id: uuid.UUID
     nom: str
@@ -22,14 +26,20 @@ class CommunityRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class CommunityJoin(BaseModel):
-    code_invitation: str
+class CommunityWithRole(CommunityRead):
+    """CommunityRead enrichi du rôle de l'utilisateur courant — pour les listes."""
+    current_user_role: MemberRole
 
 
-class CommunityMemberRead(BaseModel):
+class MemberRead(BaseModel):
+    """Résumé d'un membre visible dans le détail d'une communauté."""
     user_id: uuid.UUID
-    community_id: uuid.UUID
+    nom_complet: str
     role: MemberRole
     joined_at: datetime
 
-    model_config = {"from_attributes": True}
+
+class CommunityDetail(CommunityWithRole):
+    """Vue détaillée d'une communauté avec la liste de ses membres."""
+    member_count: int
+    members: list[MemberRead]
