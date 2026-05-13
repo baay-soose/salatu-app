@@ -19,6 +19,8 @@ vi.mock('@/hooks/useSessions', () => ({
   usePledge: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useUpdateProgress: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useCloseSession: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useUpdateSession: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useDeleteSession: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
 }))
 
 const MOCK_SESSION: PrayerSessionDetail = {

@@ -12,6 +12,7 @@ from app.schemas.community import (
     CommunityDetail,
     CommunityJoin,
     CommunityRead,
+    CommunityUpdate,
     CommunityWithRole,
     MemberRead,
 )
@@ -168,6 +169,28 @@ async def leave_community(community_id: uuid.UUID, db: DBSession, current_user: 
 
     await db.delete(membership)
     await db.commit()
+
+
+@router.patch("/{community_id}", response_model=CommunityRead)
+async def update_community(
+    community_id: uuid.UUID,
+    payload: CommunityUpdate,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    await require_membership(community_id, current_user.id, db, require_admin=True)
+
+    result = await db.execute(select(Community).where(Community.id == community_id))
+    community = result.scalar_one_or_none()
+    if not community:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Communauté introuvable")
+
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(community, field, value)
+
+    await db.commit()
+    await db.refresh(community)
+    return community
 
 
 @router.delete("/{community_id}", status_code=status.HTTP_204_NO_CONTENT)

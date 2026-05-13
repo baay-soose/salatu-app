@@ -140,6 +140,15 @@ async def update_session(
     return session
 
 
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_session(session_id: uuid.UUID, db: DBSession, current_user: CurrentUser):
+    session = await _get_session_or_404(session_id, db)
+    await require_membership(session.community_id, current_user.id, db, require_admin=True)
+
+    await db.delete(session)
+    await db.commit()
+
+
 @router.post("/sessions/{session_id}/close", response_model=PrayerSessionRead)
 async def close_session(session_id: uuid.UUID, db: DBSession, current_user: CurrentUser):
     session = await _get_session_or_404(session_id, db)

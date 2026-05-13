@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { communitiesApi, extractErrorMessage } from '@/api/communities'
-import type { CreateCommunityRequest, JoinCommunityRequest } from '@/api/types'
+import type { CreateCommunityRequest, JoinCommunityRequest, UpdateCommunityRequest } from '@/api/types'
 
 export function useMyCommunities() {
   return useQuery({
@@ -32,6 +32,34 @@ export function useCreateCommunity() {
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err, 'Impossible de créer la communauté'))
+    },
+  })
+}
+
+export function useUpdateCommunity(communityId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: UpdateCommunityRequest) => communitiesApi.update(communityId, data),
+    onSuccess: (comm) => {
+      qc.invalidateQueries({ queryKey: ['communities'] })
+      qc.invalidateQueries({ queryKey: ['communities', communityId] })
+      toast.success(`Communauté « ${comm.name} » mise à jour`)
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err, 'Impossible de modifier la communauté'))
+    },
+  })
+}
+
+export function useDeleteCommunity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => communitiesApi.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['communities'] })
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err, 'Impossible de supprimer la communauté'))
     },
   })
 }

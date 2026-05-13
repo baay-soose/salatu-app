@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { parseApiError, sessionsApi } from '@/api/sessions'
-import type { CreateSessionRequest, PrayerSessionDetail } from '@/api/types'
+import type { CreateSessionRequest, PrayerSessionDetail, UpdateSessionRequest } from '@/api/types'
 
 export function getRefetchInterval(data: PrayerSessionDetail | undefined): number | false {
   return data?.status === 'active' ? 5000 : false
@@ -66,6 +66,34 @@ export function useUpdateProgress(sessionId: string) {
     },
     onError: (err) => {
       toast.error(parseApiError(err, 'Impossible de mettre à jour la progression'))
+    },
+  })
+}
+
+export function useUpdateSession(sessionId: string, communityId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: UpdateSessionRequest) => sessionsApi.update(sessionId, data),
+    onSuccess: (session) => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] })
+      qc.invalidateQueries({ queryKey: ['sessions', communityId] })
+      toast.success(`Session « ${session.title} » mise à jour`)
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Impossible de modifier la session'))
+    },
+  })
+}
+
+export function useDeleteSession(sessionId: string, communityId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => sessionsApi.delete(sessionId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['sessions', communityId] })
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Impossible de supprimer la session'))
     },
   })
 }

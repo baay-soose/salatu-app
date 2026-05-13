@@ -201,3 +201,67 @@ async def test_leave_community_as_member(client):
 
     resp = await client.post(f"/api/v1/communities/{comm['id']}/leave", headers=auth(tok_member))
     assert resp.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_delete_session_admin_only(client):
+    tok_admin = await register_and_login(client, "s_del_admin@t.com")
+    tok_member = await register_and_login(client, "s_del_member@t.com")
+    comm = await create_community(client, tok_admin)
+    await join_community(client, tok_member, comm["invitation_code"])
+    sess = await create_session(client, tok_admin, comm["id"])
+
+    # Membre ne peut pas supprimer
+    resp = await client.delete(f"/api/v1/sessions/{sess['id']}", headers=auth(tok_member))
+    assert resp.status_code == 403
+
+    # Admin peut supprimer
+    resp = await client.delete(f"/api/v1/sessions/{sess['id']}", headers=auth(tok_admin))
+    assert resp.status_code == 204
+
+    # Session supprimée → 404
+    resp = await client.get(f"/api/v1/sessions/{sess['id']}", headers=auth(tok_admin))
+    assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_delete_session_cascade(client):
+    """Supprimer une session supprime aussi ses contributions."""
+    tok = await register_and_login(client, "s_del_cascade@t.com")
+    comm = await create_community(client, tok)
+    sess = await create_session(client, tok, comm["id"], target_count=1000)
+
+    await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 500}, headers=auth(tok))
+
+    resp = await client.delete(f"/api/v1/sessions/{sess['id']}", headers=auth(tok))
+    assert resp.status_code == 204
+
+    resp = await client.get(f"/api/v1/sessions/{sess['id']}", headers=auth(tok))
+    assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_update_community_admin_only(client):
+    tok_admin = await register_and_login(client, "s_upd_comm_admin@t.com")
+    tok_member = await register_and_login(client, "s_upd_comm_member@t.com")
+    comm = await create_community(client, tok_admin, name="Communauté initiale")
+    await join_community(client, tok_member, comm["invitation_code"])
+
+    # Membre ne peut pas modifier
+    resp = await client.patch(
+        f"/api/v1/communities/{comm['id']}",
+        json={"name": "Nouveau nom"},
+        headers=auth(tok_member),
+    )
+    assert resp.status_code == 403
+
+    # Admin peut modifier
+    resp = await client.patch(
+        f"/api/v1/communities/{comm['id']}",
+        json={"name": "Nouveau nom", "description": "Nouvelle description"},
+        headers=auth(tok_admin),
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["name"] == "Nouveau nom"
+    assert data["description"] == "Nouvelle description"

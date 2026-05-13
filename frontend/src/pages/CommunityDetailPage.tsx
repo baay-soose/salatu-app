@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, Plus } from 'lucide-react'
+import { ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
@@ -9,6 +9,8 @@ import { CreateSessionDialog } from '@/components/sessions/CreateSessionDialog'
 import { SessionCard } from '@/components/sessions/SessionCard'
 import { InvitationCodeDisplay } from '@/components/communities/InvitationCodeDisplay'
 import { MemberRow } from '@/components/communities/MemberRow'
+import { EditCommunityDialog } from '@/components/communities/EditCommunityDialog'
+import { DeleteCommunityDialog } from '@/components/communities/DeleteCommunityDialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -42,6 +44,8 @@ export default function CommunityDetailPage() {
   const { user } = useAuth()
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [createSessionOpen, setCreateSessionOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const { data: community, isLoading, isError, error } = useCommunity(id ?? '')
   const { data: sessions = [] } = useSessions(id ?? '')
@@ -109,10 +113,34 @@ export default function CommunityDetailPage() {
       </Link>
 
       {/* En-tête */}
-      <div>
-        <h1 className="text-2xl font-semibold">{community.name}</h1>
-        {community.description && (
-          <p className="mt-1 text-muted-foreground">{community.description}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold">{community.name}</h1>
+          {community.description && (
+            <p className="mt-1 text-muted-foreground">{community.description}</p>
+          )}
+        </div>
+        {isAdmin && (
+          <div className="flex shrink-0 gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditOpen(true)}
+              className="gap-1.5"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Modifier
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDeleteOpen(true)}
+              className="gap-1.5 text-destructive hover:border-destructive/50 hover:bg-destructive/5"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Supprimer
+            </Button>
+          </div>
         )}
       </div>
 
@@ -200,6 +228,26 @@ export default function CommunityDetailPage() {
           open={createSessionOpen}
           onOpenChange={setCreateSessionOpen}
           communityId={id ?? ''}
+        />
+      )}
+
+      {isAdmin && (
+        <EditCommunityDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          communityId={community.id}
+          currentName={community.name}
+          currentDescription={community.description}
+        />
+      )}
+
+      {isAdmin && (
+        <DeleteCommunityDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          communityId={community.id}
+          communityName={community.name}
+          onDeleted={() => navigate('/')}
         />
       )}
 

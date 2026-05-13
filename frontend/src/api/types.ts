@@ -101,3 +101,15 @@ export interface CreateSessionRequest {
   target_count: number
   deadline?: string
 }
+
+export interface UpdateCommunityRequest {
+  name?: string
+  description?: string
+}
+
+export interface UpdateSessionRequest {
+  title?: string
+  prayer_type?: string
+  target_count?: number
+  deadline?: string | null
+}

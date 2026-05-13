@@ -4,6 +4,7 @@ import type {
   CommunityDetail,
   CreateCommunityRequest,
   JoinCommunityRequest,
+  UpdateCommunityRequest,
 } from './types'
 
 export const communitiesApi = {
@@ -15,6 +16,9 @@ export const communitiesApi = {
 
   create: (data: CreateCommunityRequest) =>
     apiClient.post<Community>('/communities', data).then((r) => r.data),
+
+  update: (id: string, data: UpdateCommunityRequest) =>
+    apiClient.patch<Community>(`/communities/${id}`, data).then((r) => r.data),
 
   join: (data: JoinCommunityRequest) =>
     apiClient.post<Community>('/communities/join', data).then((r) => r.data),

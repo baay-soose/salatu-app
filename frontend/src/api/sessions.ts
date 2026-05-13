@@ -3,6 +3,7 @@ import type {
   CreateSessionRequest,
   PrayerSession,
   PrayerSessionDetail,
+  UpdateSessionRequest,
 } from './types'
 import { apiClient } from './client'
 export { parseApiError } from './errors'
@@ -21,6 +22,12 @@ export const sessionsApi = {
 
   create: (communityId: string, data: CreateSessionRequest): Promise<PrayerSession> =>
     apiClient.post(`/communities/${communityId}/sessions`, data).then((r) => r.data),
+
+  update: (sessionId: string, data: UpdateSessionRequest): Promise<PrayerSession> =>
+    apiClient.patch(`/sessions/${sessionId}`, data).then((r) => r.data),
+
+  delete: (sessionId: string): Promise<void> =>
+    apiClient.delete(`/sessions/${sessionId}`).then((r) => r.data),
 
   close: (sessionId: string): Promise<PrayerSession> =>
     apiClient.post(`/sessions/${sessionId}/close`).then((r) => r.data),

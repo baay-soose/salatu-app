@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ChevronLeft, Clock, Sparkles, Target } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ChevronLeft, Clock, Pencil, Sparkles, Target, Trash2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useCommunity } from '@/hooks/useCommunities'
 import { useCloseSession, usePledge, useSession, useUpdateProgress } from '@/hooks/useSessions'
@@ -8,6 +8,8 @@ import { CollectiveProgressBar } from '@/components/sessions/CollectiveProgressB
 import { MyContributionCard } from '@/components/sessions/MyContributionCard'
 import { PledgeDialog } from '@/components/sessions/PledgeDialog'
 import { ProgressDialog } from '@/components/sessions/ProgressDialog'
+import { EditSessionDialog } from '@/components/sessions/EditSessionDialog'
+import { DeleteSessionDialog } from '@/components/sessions/DeleteSessionDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -58,10 +60,13 @@ function DetailSkeleton() {
 
 export default function SessionDetailPage() {
   const { sessionId } = useParams<{ sessionId: string }>()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const [pledgeOpen, setPledgeOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
   const [closeOpen, setCloseOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const { data: session, isLoading, isError, error } = useSession(sessionId ?? '')
   const { data: community } = useCommunity(session?.community_id ?? '')
@@ -145,15 +150,38 @@ export default function SessionDetailPage() {
           )}
         </div>
 
-        {isAdmin && isActive && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCloseOpen(true)}
-            className="shrink-0"
-          >
-            Clôturer
-          </Button>
+        {isAdmin && (
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+            {isActive && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditOpen(true)}
+                className="gap-1.5"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Modifier
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDeleteOpen(true)}
+              className="gap-1.5 text-destructive hover:border-destructive/50 hover:bg-destructive/5"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Supprimer
+            </Button>
+            {isActive && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCloseOpen(true)}
+              >
+                Clôturer
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
@@ -258,6 +286,32 @@ export default function SessionDetailPage() {
           onSubmit={async (completedCount) => {
             await updateProgress(completedCount)
           }}
+        />
+      )}
+
+      {/* Edit session dialog */}
+      {isAdmin && isActive && (
+        <EditSessionDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          sessionId={sessionId ?? ''}
+          communityId={session.community_id}
+          currentTitle={session.title}
+          currentPrayerType={session.prayer_type}
+          currentTargetCount={session.target_count}
+          currentDeadline={session.deadline}
+        />
+      )}
+
+      {/* Delete session dialog */}
+      {isAdmin && (
+        <DeleteSessionDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          sessionId={sessionId ?? ''}
+          communityId={session.community_id}
+          sessionTitle={session.title}
+          onDeleted={() => navigate(`/communities/${session.community_id}`)}
         />
       )}
 

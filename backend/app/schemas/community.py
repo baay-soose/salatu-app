@@ -11,6 +11,11 @@ class CommunityCreate(BaseModel):
     description: str | None = None
 
 
+class CommunityUpdate(BaseModel):
+    name: str | None = None
+    description: str | None = None
+
+
 class CommunityJoin(BaseModel):
     invitation_code: str
 
