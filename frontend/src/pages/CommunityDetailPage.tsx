@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { ChevronLeft, HandHeart } from 'lucide-react'
+import { ChevronLeft, Plus } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
 import { useCommunity, useLeaveCommunity } from '@/hooks/useCommunities'
+import { useSessions } from '@/hooks/useSessions'
+import { CreateSessionDialog } from '@/components/sessions/CreateSessionDialog'
+import { SessionCard } from '@/components/sessions/SessionCard'
 import { InvitationCodeDisplay } from '@/components/communities/InvitationCodeDisplay'
 import { MemberRow } from '@/components/communities/MemberRow'
 import { Button } from '@/components/ui/button'
@@ -38,8 +41,10 @@ export default function CommunityDetailPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [leaveOpen, setLeaveOpen] = useState(false)
+  const [createSessionOpen, setCreateSessionOpen] = useState(false)
 
   const { data: community, isLoading, isError, error } = useCommunity(id ?? '')
+  const { data: sessions = [] } = useSessions(id ?? '')
   const { mutateAsync: leave, isPending: isLeaving } = useLeaveCommunity()
 
   const is404 =
@@ -147,15 +152,56 @@ export default function CommunityDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Sessions — placeholder */}
-      <Card className="border-dashed">
-        <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-          <HandHeart className="h-8 w-8 text-muted-foreground/50" />
-          <p className="text-sm text-muted-foreground">
-            Les sessions de prière arrivent bientôt
-          </p>
-        </CardContent>
-      </Card>
+      {/* Sessions */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-medium text-muted-foreground">Sessions</h2>
+          {isAdmin && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1"
+              onClick={() => setCreateSessionOpen(true)}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Nouvelle session
+            </Button>
+          )}
+        </div>
+
+        {sessions.length === 0 ? (
+          <Card className="border-dashed">
+            <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
+              <p className="text-sm text-muted-foreground">Aucune session pour le moment.</p>
+              {isAdmin && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1"
+                  onClick={() => setCreateSessionOpen(true)}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Créer la première session
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-2">
+            {sessions.map((s) => (
+              <SessionCard key={s.id} session={s} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {isAdmin && (
+        <CreateSessionDialog
+          open={createSessionOpen}
+          onOpenChange={setCreateSessionOpen}
+          communityId={id ?? ''}
+        />
+      )}
 
       {/* Quitter la communauté */}
       <div className="pt-2">

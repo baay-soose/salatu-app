@@ -7,6 +7,7 @@ import LoginPage from '@/pages/LoginPage'
 import RegisterPage from '@/pages/RegisterPage'
 import DashboardPage from '@/pages/DashboardPage'
 import CommunityDetailPage from '@/pages/CommunityDetailPage'
+import SessionDetailPage from '@/pages/SessionDetailPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,6 +32,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/communities/:id" element={<CommunityDetailPage />} />
+              <Route path="/sessions/:sessionId" element={<SessionDetailPage />} />
             </Route>
           </Route>
         </Routes>

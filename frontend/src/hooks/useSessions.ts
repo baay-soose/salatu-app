@@ -1,0 +1,86 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { parseApiError, sessionsApi } from '@/api/sessions'
+import type { CreateSessionRequest, PrayerSessionDetail } from '@/api/types'
+
+export function getRefetchInterval(data: PrayerSessionDetail | undefined): number | false {
+  return data?.status === 'active' ? 5000 : false
+}
+
+export function useSessions(communityId: string) {
+  return useQuery({
+    queryKey: ['sessions', communityId],
+    queryFn: () => sessionsApi.list(communityId),
+    enabled: Boolean(communityId),
+  })
+}
+
+export function useSession(sessionId: string) {
+  return useQuery({
+    queryKey: ['session', sessionId],
+    queryFn: () => sessionsApi.get(sessionId),
+    enabled: Boolean(sessionId),
+    refetchInterval: (query) => getRefetchInterval(query.state.data),
+    retry: (failureCount, error: unknown) => {
+      if ((error as { response?: { status?: number } })?.response?.status === 404) return false
+      return failureCount < 1
+    },
+  })
+}
+
+export function useCreateSession(communityId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CreateSessionRequest) => sessionsApi.create(communityId, data),
+    onSuccess: (session) => {
+      qc.invalidateQueries({ queryKey: ['sessions', communityId] })
+      toast.success(`Session « ${session.title} » créée`)
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Impossible de créer la session'))
+    },
+  })
+}
+
+export function usePledge(sessionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (count: number) => sessionsApi.reserve(sessionId, count),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] })
+      toast.success('Engagement enregistré')
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, "Impossible d'enregistrer l'engagement"))
+    },
+  })
+}
+
+export function useUpdateProgress(sessionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (completedCount: number) => sessionsApi.updateProgress(sessionId, completedCount),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] })
+      toast.success('Progression mise à jour')
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Impossible de mettre à jour la progression'))
+    },
+  })
+}
+
+export function useCloseSession(sessionId: string, communityId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => sessionsApi.close(sessionId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] })
+      qc.invalidateQueries({ queryKey: ['sessions', communityId] })
+      toast.success('Session clôturée')
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Impossible de clôturer la session'))
+    },
+  })
+}
