@@ -85,7 +85,7 @@ export default function CommunityDetailPage() {
   const handleLeave = async () => {
     try {
       await leave(community.id)
-      toast.success(`Vous avez quitté « ${community.nom} »`)
+      toast.success(`Vous avez quitté « ${community.name} »`)
       navigate('/')
     } catch {
       // erreur déjà gérée dans le hook
@@ -105,7 +105,7 @@ export default function CommunityDetailPage() {
 
       {/* En-tête */}
       <div>
-        <h1 className="text-2xl font-semibold">{community.nom}</h1>
+        <h1 className="text-2xl font-semibold">{community.name}</h1>
         {community.description && (
           <p className="mt-1 text-muted-foreground">{community.description}</p>
         )}
@@ -118,7 +118,7 @@ export default function CommunityDetailPage() {
         </CardHeader>
         <CardContent>
           {isAdmin ? (
-            <InvitationCodeDisplay code={community.code_invitation} />
+            <InvitationCodeDisplay code={community.invitation_code} />
           ) : (
             <p className="text-sm text-muted-foreground">
               Demandez le code à un administrateur pour inviter de nouveaux membres.
@@ -176,7 +176,7 @@ export default function CommunityDetailPage() {
             <DialogTitle>Quitter cette communauté ?</DialogTitle>
             <DialogDescription>
               Vous n'aurez plus accès aux sessions et aux membres de{' '}
-              <strong>{community.nom}</strong>.
+              <strong>{community.name}</strong>.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

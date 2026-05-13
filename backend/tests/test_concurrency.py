@@ -29,17 +29,17 @@ async def test_concurrent_reserve_does_not_exceed_objectif(client):
     tok_b = await register_and_login(client, "conc_b@t.com")
 
     comm = await create_community(client, tok_admin)
-    await join_community(client, tok_a, comm["code_invitation"])
-    await join_community(client, tok_b, comm["code_invitation"])
+    await join_community(client, tok_a, comm["invitation_code"])
+    await join_community(client, tok_b, comm["invitation_code"])
 
-    sess = await create_session(client, tok_admin, comm["id"], objectif_total=1000)
+    sess = await create_session(client, tok_admin, comm["id"], target_count=1000)
     sid = sess["id"]
 
     # A et B réclament chacun 700 → ensemble 1400 > 1000
     async def reserve(tok, montant):
         return await client.post(
             f"/api/v1/sessions/{sid}/reserve",
-            json={"montant": montant},
+            json={"count": montant},
             headers=auth(tok),
         )
 
@@ -51,7 +51,7 @@ async def test_concurrent_reserve_does_not_exceed_objectif(client):
 
     # La somme finale ne doit jamais dépasser l'objectif
     resp = await client.get(f"/api/v1/sessions/{sid}", headers=auth(tok_admin))
-    total = resp.json()["total_reserve"]
+    total = resp.json()["total_reserved"]
     assert total <= 1000, f"Sur-réservation détectée : {total} > 1000"
 
 
@@ -63,16 +63,16 @@ async def test_concurrent_reserve_exact_fill(client):
     tok_b = await register_and_login(client, "conc2_b@t.com")
 
     comm = await create_community(client, tok_admin)
-    await join_community(client, tok_a, comm["code_invitation"])
-    await join_community(client, tok_b, comm["code_invitation"])
+    await join_community(client, tok_a, comm["invitation_code"])
+    await join_community(client, tok_b, comm["invitation_code"])
 
-    sess = await create_session(client, tok_admin, comm["id"], objectif_total=1000)
+    sess = await create_session(client, tok_admin, comm["id"], target_count=1000)
     sid = sess["id"]
 
     async def reserve(tok, montant):
         return await client.post(
             f"/api/v1/sessions/{sid}/reserve",
-            json={"montant": montant},
+            json={"count": montant},
             headers=auth(tok),
         )
 
@@ -81,4 +81,4 @@ async def test_concurrent_reserve_exact_fill(client):
     assert r_a.status_code == 200 and r_b.status_code == 200
 
     resp = await client.get(f"/api/v1/sessions/{sid}", headers=auth(tok_admin))
-    assert resp.json()["total_reserve"] == 1000
+    assert resp.json()["total_reserved"] == 1000

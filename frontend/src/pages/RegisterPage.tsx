@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 
 const schema = z
   .object({
-    nom_complet: z.string().min(2, 'Nom requis (2 caractères minimum)'),
+    full_name: z.string().min(2, 'Nom requis (2 caractères minimum)'),
     email: z.string().email('Adresse email invalide'),
     password: z
       .string()
@@ -42,7 +42,7 @@ export default function RegisterPage() {
   const onSubmit = async (data: FormValues) => {
     try {
       await registerUser({
-        nom_complet: data.nom_complet,
+        full_name: data.full_name,
         email: data.email,
         password: data.password,
       })
@@ -71,15 +71,15 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="nom_complet">Nom complet</Label>
+              <Label htmlFor="full_name">Nom complet</Label>
               <Input
-                id="nom_complet"
+                id="full_name"
                 placeholder="Fatou Diallo"
                 autoComplete="name"
-                {...register('nom_complet')}
+                {...register('full_name')}
               />
-              {errors.nom_complet && (
-                <p className="text-xs text-destructive">{errors.nom_complet.message}</p>
+              {errors.full_name && (
+                <p className="text-xs text-destructive">{errors.full_name.message}</p>
               )}
             </div>
 

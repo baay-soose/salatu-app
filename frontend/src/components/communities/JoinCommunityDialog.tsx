@@ -50,7 +50,7 @@ export function JoinCommunityDialog({ open, onOpenChange }: Props) {
   }, [open, reset, setFocus])
 
   const onSubmit = async (data: FormValues) => {
-    await mutateAsync({ code_invitation: data.code })
+    await mutateAsync({ invitation_code: data.code })
     onOpenChange(false)
   }
 

@@ -7,20 +7,20 @@ from app.models.community import MemberRole
 
 
 class CommunityCreate(BaseModel):
-    nom: str
+    name: str
     description: str | None = None
 
 
 class CommunityJoin(BaseModel):
-    code_invitation: str
+    invitation_code: str
 
 
 class CommunityRead(BaseModel):
     id: uuid.UUID
-    nom: str
+    name: str
     description: str | None
     admin_id: uuid.UUID
-    code_invitation: str
+    invitation_code: str
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -35,7 +35,7 @@ class CommunityWithRole(CommunityRead):
 class MemberRead(BaseModel):
     """Résumé d'un membre visible dans le détail d'une communauté."""
     user_id: uuid.UUID
-    nom_complet: str
+    full_name: str
     role: MemberRole
     joined_at: datetime
 

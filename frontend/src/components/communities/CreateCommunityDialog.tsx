@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label'
 import { useCreateCommunity } from '@/hooks/useCommunities'
 
 const schema = z.object({
-  nom: z
+  name: z
     .string()
     .min(3, 'Le nom doit contenir au moins 3 caractères')
     .max(50, 'Le nom ne doit pas dépasser 50 caractères'),
@@ -48,7 +48,7 @@ export function CreateCommunityDialog({ open, onOpenChange }: Props) {
   useEffect(() => {
     if (open) {
       // focus auto à l'ouverture (léger délai pour la transition)
-      setTimeout(() => setFocus('nom'), 50)
+      setTimeout(() => setFocus('name'), 50)
     } else {
       reset()
     }
@@ -56,7 +56,7 @@ export function CreateCommunityDialog({ open, onOpenChange }: Props) {
 
   const onSubmit = async (data: FormValues) => {
     await mutateAsync({
-      nom: data.nom,
+      name: data.name,
       description: data.description || undefined,
     })
     onOpenChange(false)
@@ -74,14 +74,14 @@ export function CreateCommunityDialog({ open, onOpenChange }: Props) {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
           <div className="space-y-1.5">
-            <Label htmlFor="nom">Nom</Label>
+            <Label htmlFor="name">Nom</Label>
             <Input
-              id="nom"
+              id="name"
               placeholder="Ma famille, Groupe du vendredi…"
-              {...register('nom')}
+              {...register('name')}
             />
-            {errors.nom && (
-              <p className="text-xs text-destructive">{errors.nom.message}</p>
+            {errors.name && (
+              <p className="text-xs text-destructive">{errors.name.message}</p>
             )}
           </div>
 

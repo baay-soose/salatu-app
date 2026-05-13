@@ -108,7 +108,7 @@ describe('LoginPage', () => {
     vi.mocked(authApi.me).mockResolvedValueOnce({
       id: '1',
       email: 'test@test.com',
-      nom_complet: 'Test User',
+      full_name: 'Test User',
       created_at: new Date().toISOString(),
     })
 

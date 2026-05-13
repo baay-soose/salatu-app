@@ -19,10 +19,10 @@ class Community(Base):
     __tablename__ = "communities"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    nom: Mapped[str] = mapped_column(String(255), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     admin_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
-    code_invitation: Mapped[str] = mapped_column(String(8), unique=True, index=True, nullable=False)
+    invitation_code: Mapped[str] = mapped_column(String(8), unique=True, index=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     admin: Mapped[User] = relationship(

@@ -3,7 +3,7 @@
 export interface User {
   id: string
   email: string
-  nom_complet: string
+  full_name: string
   created_at: string
 }
 
@@ -11,10 +11,10 @@ export type MemberRole = 'admin' | 'membre'
 
 export interface Community {
   id: string
-  nom: string
+  name: string
   description: string | null
   admin_id: string
-  code_invitation: string
+  invitation_code: string
   created_at: string
   current_user_role: MemberRole
   member_count: number
@@ -22,7 +22,7 @@ export interface Community {
 
 export interface CommunityMember {
   user_id: string
-  nom_complet: string
+  full_name: string
   role: MemberRole
   joined_at: string
 }
@@ -31,14 +31,14 @@ export interface CommunityDetail extends Community {
   members: CommunityMember[]
 }
 
-export type SessionStatus = 'active' | 'complete' | 'archivee'
+export type SessionStatus = 'active' | 'complete' | 'archived'
 
 export interface PrayerSession {
   id: string
   community_id: string
-  titre: string
-  type_priere: string
-  objectif_total: number
+  title: string
+  prayer_type: string
+  target_count: number
   deadline: string | null
   status: SessionStatus
   created_by: string | null
@@ -47,15 +47,15 @@ export interface PrayerSession {
 
 export interface ContributionSummary {
   user_id: string
-  nom_complet: string
-  montant_reserve: number
-  montant_complete: number
+  full_name: string
+  reserved_count: number
+  completed_count: number
 }
 
 export interface PrayerSessionDetail extends PrayerSession {
-  total_reserve: number
-  total_complete: number
-  pourcentage: number
+  total_reserved: number
+  total_completed: number
+  completion_percentage: number
   contributions: ContributionSummary[]
 }
 
@@ -72,32 +72,32 @@ export interface LoginRequest {
 }
 
 export interface RegisterRequest {
-  nom_complet: string
+  full_name: string
   email: string
   password: string
 }
 
 // Request payloads
 export interface CreateCommunityRequest {
-  nom: string
+  name: string
   description?: string
 }
 
 export interface JoinCommunityRequest {
-  code_invitation: string
+  invitation_code: string
 }
 
 export interface ReserveRequest {
-  montant: number
+  count: number
 }
 
 export interface ProgressRequest {
-  montant_complete: number
+  completed_count: number
 }
 
 export interface CreateSessionRequest {
-  titre: string
-  type_priere: string
-  objectif_total: number
+  title: string
+  prayer_type: string
+  target_count: number
   deadline?: string
 }

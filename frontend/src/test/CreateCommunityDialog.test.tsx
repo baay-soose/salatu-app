@@ -42,8 +42,8 @@ describe('CreateCommunityDialog', () => {
   it('appelle create avec les bonnes données', async () => {
     const { communitiesApi } = await import('@/api/communities')
     vi.mocked(communitiesApi.create).mockResolvedValueOnce({
-      id: '1', nom: 'Famille', description: null, admin_id: 'u1',
-      code_invitation: 'ABCDEFGH', created_at: new Date().toISOString(),
+      id: '1', name: 'Famille', description: null, admin_id: 'u1',
+      invitation_code: 'ABCDEFGH', created_at: new Date().toISOString(),
       current_user_role: 'admin', member_count: 1,
     })
     vi.mocked(communitiesApi.list).mockResolvedValue([])
@@ -56,7 +56,7 @@ describe('CreateCommunityDialog', () => {
 
     await waitFor(() => {
       expect(communitiesApi.create).toHaveBeenCalledWith({
-        nom: 'Famille Diallo',
+        name: 'Famille Diallo',
         description: undefined,
       })
     })

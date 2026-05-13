@@ -20,10 +20,10 @@ vi.mock('@/api/communities', () => ({
 
 const MOCK_COMMUNITY: Community = {
   id: 'comm-1',
-  nom: 'Famille Diallo',
+  name: 'Famille Diallo',
   description: null,
   admin_id: 'user-1',
-  code_invitation: 'ABCDEFGH',
+  invitation_code: 'ABCDEFGH',
   created_at: new Date().toISOString(),
   current_user_role: 'admin',
   member_count: 3,
@@ -45,7 +45,7 @@ describe('useMyCommunities', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toHaveLength(1)
-    expect(result.current.data?.[0].nom).toBe('Famille Diallo')
+    expect(result.current.data?.[0].name).toBe('Famille Diallo')
   })
 })
 
@@ -59,8 +59,8 @@ describe('useCreateCommunity', () => {
 
     const { result } = renderHook(() => useCreateCommunity(), { wrapper })
 
-    await result.current.mutateAsync({ nom: 'Nouvelle', description: undefined })
-    expect(communitiesApi.create).toHaveBeenCalledWith({ nom: 'Nouvelle', description: undefined })
+    await result.current.mutateAsync({ name: 'Nouvelle', description: undefined })
+    expect(communitiesApi.create).toHaveBeenCalledWith({ name: 'Nouvelle', description: undefined })
   })
 })
 
@@ -76,7 +76,7 @@ describe('useJoinCommunity', () => {
     const { result } = renderHook(() => useJoinCommunity(), { wrapper })
 
     await expect(
-      result.current.mutateAsync({ code_invitation: 'ZZZZZZZZ' }),
+      result.current.mutateAsync({ invitation_code: 'ZZZZZZZZ' }),
     ).rejects.toBeDefined()
   })
 })

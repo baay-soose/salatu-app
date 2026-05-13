@@ -6,10 +6,10 @@ from pydantic import BaseModel, EmailStr, field_validator
 
 class UserCreate(BaseModel):
     email: EmailStr
-    nom_complet: str
-    mot_de_passe: str
+    full_name: str
+    password: str
 
-    @field_validator("mot_de_passe")
+    @field_validator("password")
     @classmethod
     def password_min_length(cls, v: str) -> str:
         if len(v) < 8:
@@ -19,18 +19,18 @@ class UserCreate(BaseModel):
 
 class UserLogin(BaseModel):
     email: EmailStr
-    mot_de_passe: str
+    password: str
 
 
 class UserRead(BaseModel):
     id: uuid.UUID
     email: str
-    nom_complet: str
+    full_name: str
     created_at: datetime
 
     model_config = {"from_attributes": True}
 
 
 class UserUpdate(BaseModel):
-    nom_complet: str | None = None
-    mot_de_passe: str | None = None
+    full_name: str | None = None
+    password: str | None = None

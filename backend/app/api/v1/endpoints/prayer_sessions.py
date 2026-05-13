@@ -49,9 +49,9 @@ async def create_session(
 
     session = PrayerSession(
         community_id=community_id,
-        titre=payload.titre,
-        type_priere=payload.type_priere,
-        objectif_total=payload.objectif_total,
+        title=payload.title,
+        prayer_type=payload.prayer_type,
+        target_count=payload.target_count,
         deadline=payload.deadline,
         created_by=current_user.id,
     )
@@ -86,21 +86,21 @@ async def get_session(session_id: uuid.UUID, db: DBSession, current_user: Curren
 
     await require_membership(session.community_id, current_user.id, db)
 
-    total_reserve = sum(c.montant_reserve for c in session.contributions)
-    total_complete = sum(c.montant_complete for c in session.contributions)
-    pourcentage = round(total_complete / session.objectif_total * 100, 1) if session.objectif_total else 0.0
+    total_reserved = sum(c.reserved_count for c in session.contributions)
+    total_completed = sum(c.completed_count for c in session.contributions)
+    completion_percentage = round(total_completed / session.target_count * 100, 1) if session.target_count else 0.0
 
     return PrayerSessionDetail(
         **PrayerSessionRead.model_validate(session).model_dump(),
-        total_reserve=total_reserve,
-        total_complete=total_complete,
-        pourcentage=pourcentage,
+        total_reserved=total_reserved,
+        total_completed=total_completed,
+        completion_percentage=completion_percentage,
         contributions=[
             ContributionSummary(
                 user_id=c.user_id,
-                nom_complet=c.user.nom_complet,
-                montant_reserve=c.montant_reserve,
-                montant_complete=c.montant_complete,
+                full_name=c.user.full_name,
+                reserved_count=c.reserved_count,
+                completed_count=c.completed_count,
             )
             for c in session.contributions
         ],
@@ -117,18 +117,18 @@ async def update_session(
     session = await _get_session_or_404(session_id, db)
     await require_membership(session.community_id, current_user.id, db, require_admin=True)
 
-    if payload.objectif_total is not None:
-        total_reserve = await db.scalar(
-            select(func.coalesce(func.sum(Contribution.montant_reserve), 0)).where(
+    if payload.target_count is not None:
+        total_reserved = await db.scalar(
+            select(func.coalesce(func.sum(Contribution.reserved_count), 0)).where(
                 Contribution.session_id == session_id
             )
         )
-        if payload.objectif_total < total_reserve:
+        if payload.target_count < total_reserved:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=(
                     f"L'objectif ne peut pas être inférieur aux réservations actuelles "
-                    f"({total_reserve})"
+                    f"({total_reserved})"
                 ),
             )
 

@@ -35,15 +35,15 @@ def _generate_invitation_code() -> str:
 async def create_community(payload: CommunityCreate, db: DBSession, current_user: CurrentUser):
     while True:
         code = _generate_invitation_code()
-        existing = await db.scalar(select(Community).where(Community.code_invitation == code))
+        existing = await db.scalar(select(Community).where(Community.invitation_code == code))
         if not existing:
             break
 
     community = Community(
-        nom=payload.nom,
+        name=payload.name,
         description=payload.description,
         admin_id=current_user.id,
-        code_invitation=code,
+        invitation_code=code,
     )
     db.add(community)
     await db.flush()
@@ -60,7 +60,6 @@ async def create_community(payload: CommunityCreate, db: DBSession, current_user
 
 @router.get("", response_model=list[CommunityWithRole])
 async def list_communities(db: DBSession, current_user: CurrentUser):
-    # Sous-requête corrélée : compte tous les membres de chaque communauté
     member_count_sq = (
         select(func.count())
         .select_from(CommunityMember)
@@ -101,7 +100,7 @@ async def get_community(community_id: uuid.UUID, db: DBSession, current_user: Cu
         members=[
             MemberRead(
                 user_id=m.user_id,
-                nom_complet=m.user.nom_complet,
+                full_name=m.user.full_name,
                 role=m.role,
                 joined_at=m.joined_at,
             )
@@ -114,7 +113,7 @@ async def get_community(community_id: uuid.UUID, db: DBSession, current_user: Cu
 async def join_community(payload: CommunityJoin, db: DBSession, current_user: CurrentUser):
     result = await db.execute(
         select(Community).where(
-            Community.code_invitation == payload.code_invitation.upper()
+            Community.invitation_code == payload.invitation_code.upper()
         )
     )
     community = result.scalar_one_or_none()

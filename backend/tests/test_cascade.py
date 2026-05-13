@@ -20,19 +20,19 @@ async def test_cascade_delete_community(client, engine):
     tok_b = await register_and_login(client, "cas_b@t.com")
     tok_c = await register_and_login(client, "cas_c@t.com")
 
-    comm = await create_community(client, tok_admin, nom="Cascade Community")
+    comm = await create_community(client, tok_admin, name="Cascade Community")
     comm_id = comm["id"]
 
-    await join_community(client, tok_b, comm["code_invitation"])
-    await join_community(client, tok_c, comm["code_invitation"])
+    await join_community(client, tok_b, comm["invitation_code"])
+    await join_community(client, tok_c, comm["invitation_code"])
 
-    sess1 = await create_session(client, tok_admin, comm_id, objectif_total=1000)
-    sess2 = await create_session(client, tok_admin, comm_id, objectif_total=500)
+    sess1 = await create_session(client, tok_admin, comm_id, target_count=1000)
+    sess2 = await create_session(client, tok_admin, comm_id, target_count=500)
 
     # Réservations sur les deux sessions
-    for tok, montant in [(tok_admin, 300), (tok_b, 400), (tok_c, 200)]:
-        await client.post(f"/api/v1/sessions/{sess1['id']}/reserve", json={"montant": montant}, headers=auth(tok))
-    await client.post(f"/api/v1/sessions/{sess2['id']}/reserve", json={"montant": 200}, headers=auth(tok_b))
+    for tok, count in [(tok_admin, 300), (tok_b, 400), (tok_c, 200)]:
+        await client.post(f"/api/v1/sessions/{sess1['id']}/reserve", json={"count": count}, headers=auth(tok))
+    await client.post(f"/api/v1/sessions/{sess2['id']}/reserve", json={"count": 200}, headers=auth(tok_b))
 
     # Vérifie que tout existe avant la suppression
     sf = async_sessionmaker(engine, expire_on_commit=False)

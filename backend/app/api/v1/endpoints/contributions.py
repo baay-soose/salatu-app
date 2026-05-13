@@ -35,9 +35,8 @@ async def reserve(session_id: uuid.UUID, payload: ReserveRequest, db: DBSession,
     session = await _get_active_session(session_id, db)
     await require_membership(session.community_id, current_user.id, db)
 
-    # Somme totale des réservations existantes
-    total_reserve = await db.scalar(
-        select(func.coalesce(func.sum(Contribution.montant_reserve), 0)).where(
+    total_reserved = await db.scalar(
+        select(func.coalesce(func.sum(Contribution.reserved_count), 0)).where(
             Contribution.session_id == session_id
         )
     )
@@ -49,31 +48,30 @@ async def reserve(session_id: uuid.UUID, payload: ReserveRequest, db: DBSession,
         )
     )
 
-    # Si l'utilisateur remplace sa réservation, on récupère la place qu'il libère
-    current_user_reserve = existing.montant_reserve if existing else 0
-    disponible = session.objectif_total - total_reserve + current_user_reserve
+    current_user_reserve = existing.reserved_count if existing else 0
+    disponible = session.target_count - total_reserved + current_user_reserve
 
-    if payload.montant > disponible:
+    if payload.count > disponible:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
                 f"Réservation refusée : {disponible} place(s) disponible(s) "
-                f"sur {session.objectif_total}"
+                f"sur {session.target_count}"
             ),
         )
 
     if existing:
-        existing.montant_reserve = payload.montant
-        # Invariant : montant_complete ne peut pas dépasser montant_reserve
-        if existing.montant_complete > payload.montant:
-            existing.montant_complete = payload.montant
+        existing.reserved_count = payload.count
+        # Invariant : completed_count ne peut pas dépasser reserved_count
+        if existing.completed_count > payload.count:
+            existing.completed_count = payload.count
         contrib = existing
     else:
         contrib = Contribution(
             session_id=session_id,
             user_id=current_user.id,
-            montant_reserve=payload.montant,
-            montant_complete=0,
+            reserved_count=payload.count,
+            completed_count=0,
         )
         db.add(contrib)
 
@@ -104,16 +102,16 @@ async def update_progress(
             detail="Aucune réservation trouvée pour cette session",
         )
 
-    if payload.montant_complete > contrib.montant_reserve:
+    if payload.completed_count > contrib.reserved_count:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                f"montant_complete ({payload.montant_complete}) "
-                f"> montant_reserve ({contrib.montant_reserve})"
+                f"completed_count ({payload.completed_count}) "
+                f"> reserved_count ({contrib.reserved_count})"
             ),
         )
 
-    contrib.montant_complete = payload.montant_complete
+    contrib.completed_count = payload.completed_count
     await db.commit()
     await db.refresh(contrib)
     return contrib

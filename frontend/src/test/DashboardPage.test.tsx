@@ -10,7 +10,7 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() }, Toaster:
 vi.mock('@/api/auth', () => ({
   authApi: {
     me: vi.fn().mockResolvedValue({
-      id: 'u1', email: 'a@b.com', nom_complet: 'Fatou Diallo', created_at: new Date().toISOString(),
+      id: 'u1', email: 'a@b.com', full_name: 'Fatou Diallo', created_at: new Date().toISOString(),
     }),
   },
 }))
@@ -25,8 +25,8 @@ vi.mock('@/api/communities', () => ({
 }))
 
 const MOCK_COMM: Community = {
-  id: 'comm-1', nom: 'Famille Diallo', description: 'Une famille unie',
-  admin_id: 'u1', code_invitation: 'ABCDEFGH', created_at: new Date().toISOString(),
+  id: 'comm-1', name: 'Famille Diallo', description: 'Une famille unie',
+  admin_id: 'u1', invitation_code: 'ABCDEFGH', created_at: new Date().toISOString(),
   current_user_role: 'admin', member_count: 3,
 }
 

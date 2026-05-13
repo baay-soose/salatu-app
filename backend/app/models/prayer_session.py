@@ -13,7 +13,7 @@ from app.db.session import Base
 class SessionStatus(str, enum.Enum):
     active = "active"
     complete = "complete"
-    archivee = "archivee"
+    archived = "archived"
 
 
 class PrayerSession(Base):
@@ -27,9 +27,9 @@ class PrayerSession(Base):
     community_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("communities.id", ondelete="CASCADE"), nullable=False
     )
-    titre: Mapped[str] = mapped_column(String(255), nullable=False)
-    type_priere: Mapped[str] = mapped_column(String(255), nullable=False)
-    objectif_total: Mapped[int] = mapped_column(nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    prayer_type: Mapped[str] = mapped_column(String(255), nullable=False)
+    target_count: Mapped[int] = mapped_column(nullable=False)
     deadline: Mapped[datetime | None] = mapped_column(nullable=True)
     status: Mapped[SessionStatus] = mapped_column(
         SAEnum(SessionStatus, values_callable=lambda e: [m.value for m in e]),

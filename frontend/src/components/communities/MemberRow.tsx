@@ -42,14 +42,14 @@ export function MemberRow({ member, communityId, currentUserId, isCurrentUserAdm
             <AvatarFallback
               className={`text-xs font-medium ${avatarColorClass(member.user_id)}`}
             >
-              {initials(member.nom_complet)}
+              {initials(member.full_name)}
             </AvatarFallback>
           </Avatar>
 
           <div>
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium leading-none">
-                {member.nom_complet}
+                {member.full_name}
               </span>
               {isSelf && (
                 <span className="text-xs text-muted-foreground">(vous)</span>
@@ -69,7 +69,7 @@ export function MemberRow({ member, communityId, currentUserId, isCurrentUserAdm
             size="icon"
             className="h-8 w-8 text-muted-foreground hover:text-destructive"
             onClick={() => setConfirmOpen(true)}
-            title={`Retirer ${member.nom_complet}`}
+            title={`Retirer ${member.full_name}`}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -81,7 +81,7 @@ export function MemberRow({ member, communityId, currentUserId, isCurrentUserAdm
           <DialogHeader>
             <DialogTitle>Retirer ce membre ?</DialogTitle>
             <DialogDescription>
-              <strong>{member.nom_complet}</strong> n'aura plus accès à cette communauté.
+              <strong>{member.full_name}</strong> n'aura plus accès à cette communauté.
               Cette action est irréversible.
             </DialogDescription>
           </DialogHeader>

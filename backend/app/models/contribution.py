@@ -23,8 +23,8 @@ class Contribution(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    montant_reserve: Mapped[int] = mapped_column(default=0, nullable=False)
-    montant_complete: Mapped[int] = mapped_column(default=0, nullable=False)
+    reserved_count: Mapped[int] = mapped_column(default=0, nullable=False)
+    completed_count: Mapped[int] = mapped_column(default=0, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
     session: Mapped[PrayerSession] = relationship("PrayerSession", back_populates="contributions")

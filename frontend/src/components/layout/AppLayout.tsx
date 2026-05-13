@@ -23,11 +23,11 @@ export function AppLayout() {
                 <AvatarFallback
                   className={`text-xs font-medium ${avatarColorClass(user.id)}`}
                 >
-                  {initials(user.nom_complet)}
+                  {initials(user.full_name)}
                 </AvatarFallback>
               </Avatar>
               <span className="hidden sm:block text-sm text-muted-foreground">
-                {user.nom_complet}
+                {user.full_name}
               </span>
               <Button
                 variant="ghost"

@@ -28,8 +28,8 @@ describe('JoinCommunityDialog', () => {
   it('normalise le code en majuscules et retire les espaces', async () => {
     const { communitiesApi } = await import('@/api/communities')
     vi.mocked(communitiesApi.join).mockResolvedValueOnce({
-      id: '1', nom: 'Comm', description: null, admin_id: 'u1',
-      code_invitation: 'abcd efgh', created_at: new Date().toISOString(),
+      id: '1', name: 'Comm', description: null, admin_id: 'u1',
+      invitation_code: 'ABCDEFGH', created_at: new Date().toISOString(),
       current_user_role: 'membre', member_count: 2,
     })
     vi.mocked(communitiesApi.list).mockResolvedValue([])
@@ -40,7 +40,7 @@ describe('JoinCommunityDialog', () => {
 
     await waitFor(() => {
       expect(communitiesApi.join).toHaveBeenCalledWith({
-        code_invitation: 'ABCDEFGH',
+        invitation_code: 'ABCDEFGH',
       })
     })
   })

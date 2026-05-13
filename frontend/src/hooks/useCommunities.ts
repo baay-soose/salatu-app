@@ -28,7 +28,7 @@ export function useCreateCommunity() {
     mutationFn: (data: CreateCommunityRequest) => communitiesApi.create(data),
     onSuccess: (comm) => {
       qc.invalidateQueries({ queryKey: ['communities'] })
-      toast.success(`Communauté « ${comm.nom} » créée`)
+      toast.success(`Communauté « ${comm.name} » créée`)
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err, 'Impossible de créer la communauté'))
@@ -42,7 +42,7 @@ export function useJoinCommunity() {
     mutationFn: (data: JoinCommunityRequest) => communitiesApi.join(data),
     onSuccess: (comm) => {
       qc.invalidateQueries({ queryKey: ['communities'] })
-      toast.success(`Vous avez rejoint « ${comm.nom} »`)
+      toast.success(`Vous avez rejoint « ${comm.name} »`)
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err, "Code d'invitation invalide"))

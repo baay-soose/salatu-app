@@ -7,12 +7,12 @@ from app.models.prayer_session import SessionStatus
 
 
 class PrayerSessionCreate(BaseModel):
-    titre: str
-    type_priere: str
-    objectif_total: int
+    title: str
+    prayer_type: str
+    target_count: int
     deadline: datetime | None = None
 
-    @field_validator("objectif_total")
+    @field_validator("target_count")
     @classmethod
     def objectif_positif(cls, v: int) -> int:
         if v <= 0:
@@ -23,9 +23,9 @@ class PrayerSessionCreate(BaseModel):
 class PrayerSessionRead(BaseModel):
     id: uuid.UUID
     community_id: uuid.UUID
-    titre: str
-    type_priere: str
-    objectif_total: int
+    title: str
+    prayer_type: str
+    target_count: int
     deadline: datetime | None
     status: SessionStatus
     created_by: uuid.UUID | None
@@ -35,12 +35,12 @@ class PrayerSessionRead(BaseModel):
 
 
 class PrayerSessionUpdate(BaseModel):
-    titre: str | None = None
-    type_priere: str | None = None
-    objectif_total: int | None = None
+    title: str | None = None
+    prayer_type: str | None = None
+    target_count: int | None = None
     deadline: datetime | None = None
 
-    @field_validator("objectif_total")
+    @field_validator("target_count")
     @classmethod
     def objectif_positif(cls, v: int | None) -> int | None:
         if v is not None and v <= 0:
@@ -50,13 +50,13 @@ class PrayerSessionUpdate(BaseModel):
 
 class ContributionSummary(BaseModel):
     user_id: uuid.UUID
-    nom_complet: str
-    montant_reserve: int
-    montant_complete: int
+    full_name: str
+    reserved_count: int
+    completed_count: int
 
 
 class PrayerSessionDetail(PrayerSessionRead):
-    total_reserve: int
-    total_complete: int
-    pourcentage: float  # % de completion basé sur montant_complete / objectif_total
+    total_reserved: int
+    total_completed: int
+    completion_percentage: float
     contributions: list[ContributionSummary]

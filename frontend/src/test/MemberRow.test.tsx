@@ -13,14 +13,14 @@ vi.mock('@/api/communities', () => ({
 
 const ADMIN: CommunityMember = {
   user_id: 'admin-1',
-  nom_complet: 'Fatou Diallo',
+  full_name: 'Fatou Diallo',
   role: 'admin',
   joined_at: new Date().toISOString(),
 }
 
 const MEMBER: CommunityMember = {
   user_id: 'member-2',
-  nom_complet: 'Moussa Diallo',
+  full_name: 'Moussa Diallo',
   role: 'membre',
   joined_at: new Date().toISOString(),
 }

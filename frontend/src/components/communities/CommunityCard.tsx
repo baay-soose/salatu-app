@@ -17,7 +17,7 @@ export function CommunityCard({ community }: Props) {
         <CardHeader className="pb-2">
           <div className="flex items-start justify-between gap-2">
             <CardTitle className="text-base leading-snug line-clamp-2">
-              {community.nom}
+              {community.name}
             </CardTitle>
             {isAdmin && (
               <Badge variant="secondary" className="shrink-0 text-xs">
