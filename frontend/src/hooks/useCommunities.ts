@@ -1,0 +1,79 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { communitiesApi, extractErrorMessage } from '@/api/communities'
+import type { CreateCommunityRequest, JoinCommunityRequest } from '@/api/types'
+
+export function useMyCommunities() {
+  return useQuery({
+    queryKey: ['communities'],
+    queryFn: communitiesApi.list,
+  })
+}
+
+export function useCommunity(id: string) {
+  return useQuery({
+    queryKey: ['communities', id],
+    queryFn: () => communitiesApi.get(id),
+    enabled: !!id,
+    retry: (count, err) => {
+      const status = (err as { response?: { status?: number } })?.response?.status
+      return status !== 404 && count < 2
+    },
+  })
+}
+
+export function useCreateCommunity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CreateCommunityRequest) => communitiesApi.create(data),
+    onSuccess: (comm) => {
+      qc.invalidateQueries({ queryKey: ['communities'] })
+      toast.success(`Communauté « ${comm.nom} » créée`)
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err, 'Impossible de créer la communauté'))
+    },
+  })
+}
+
+export function useJoinCommunity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: JoinCommunityRequest) => communitiesApi.join(data),
+    onSuccess: (comm) => {
+      qc.invalidateQueries({ queryKey: ['communities'] })
+      toast.success(`Vous avez rejoint « ${comm.nom} »`)
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err, "Code d'invitation invalide"))
+    },
+  })
+}
+
+export function useLeaveCommunity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (communityId: string) => communitiesApi.leave(communityId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['communities'] })
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err, 'Impossible de quitter la communauté'))
+    },
+  })
+}
+
+export function useRemoveMember() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ communityId, userId }: { communityId: string; userId: string }) =>
+      communitiesApi.removeMember(communityId, userId),
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ['communities', vars.communityId] })
+      toast.success('Membre retiré')
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err, 'Impossible de retirer ce membre'))
+    },
+  })
+}

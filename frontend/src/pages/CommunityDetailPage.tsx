@@ -1,0 +1,202 @@
+import { useState } from 'react'
+import { ChevronLeft, HandHeart } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { useAuth } from '@/hooks/useAuth'
+import { useCommunity, useLeaveCommunity } from '@/hooks/useCommunities'
+import { InvitationCodeDisplay } from '@/components/communities/InvitationCodeDisplay'
+import { MemberRow } from '@/components/communities/MemberRow'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
+
+function DetailSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Skeleton className="h-7 w-1/2" />
+      <Skeleton className="h-4 w-2/3" />
+      <Skeleton className="h-12 w-full rounded-lg" />
+      <div className="space-y-3">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function CommunityDetailPage() {
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const [leaveOpen, setLeaveOpen] = useState(false)
+
+  const { data: community, isLoading, isError, error } = useCommunity(id ?? '')
+  const { mutateAsync: leave, isPending: isLeaving } = useLeaveCommunity()
+
+  const is404 =
+    isError &&
+    (error as { response?: { status?: number } })?.response?.status === 404
+
+  if (isLoading) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-8">
+        <DetailSkeleton />
+      </main>
+    )
+  }
+
+  if (is404 || !community) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+        <p className="text-lg font-medium">Communauté introuvable</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Elle n'existe pas ou vous n'en êtes pas membre.
+        </p>
+        <Button asChild className="mt-6" variant="outline">
+          <Link to="/">Retour au dashboard</Link>
+        </Button>
+      </main>
+    )
+  }
+
+  if (isError) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+        <p className="text-muted-foreground">Une erreur est survenue.</p>
+        <Button asChild className="mt-4" variant="outline">
+          <Link to="/">Retour</Link>
+        </Button>
+      </main>
+    )
+  }
+
+  const isAdmin = community.current_user_role === 'admin'
+  const currentUserId = user?.id ?? ''
+
+  const handleLeave = async () => {
+    try {
+      await leave(community.id)
+      toast.success(`Vous avez quitté « ${community.nom} »`)
+      navigate('/')
+    } catch {
+      // erreur déjà gérée dans le hook
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-8 space-y-6">
+      {/* Navigation retour */}
+      <Link
+        to="/"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <ChevronLeft className="h-4 w-4" />
+        Mes communautés
+      </Link>
+
+      {/* En-tête */}
+      <div>
+        <h1 className="text-2xl font-semibold">{community.nom}</h1>
+        {community.description && (
+          <p className="mt-1 text-muted-foreground">{community.description}</p>
+        )}
+      </div>
+
+      {/* Code d'invitation */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium">Code d'invitation</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isAdmin ? (
+            <InvitationCodeDisplay code={community.code_invitation} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Demandez le code à un administrateur pour inviter de nouveaux membres.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Membres */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium">
+            Membres · {community.member_count}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="divide-y px-4">
+          {community.members.map((m) => (
+            <MemberRow
+              key={m.user_id}
+              member={m}
+              communityId={community.id}
+              currentUserId={currentUserId}
+              isCurrentUserAdmin={isAdmin}
+            />
+          ))}
+        </CardContent>
+      </Card>
+
+      {/* Sessions — placeholder */}
+      <Card className="border-dashed">
+        <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
+          <HandHeart className="h-8 w-8 text-muted-foreground/50" />
+          <p className="text-sm text-muted-foreground">
+            Les sessions de prière arrivent bientôt
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Quitter la communauté */}
+      <div className="pt-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setLeaveOpen(true)}
+          className="text-muted-foreground hover:text-destructive hover:border-destructive/50"
+        >
+          Quitter la communauté
+        </Button>
+      </div>
+
+      {/* Dialog confirmation quitter */}
+      <Dialog open={leaveOpen} onOpenChange={setLeaveOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Quitter cette communauté ?</DialogTitle>
+            <DialogDescription>
+              Vous n'aurez plus accès aux sessions et aux membres de{' '}
+              <strong>{community.nom}</strong>.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setLeaveOpen(false)}
+              disabled={isLeaving}
+            >
+              Annuler
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleLeave}
+              disabled={isLeaving}
+            >
+              {isLeaving ? 'Départ…' : 'Quitter'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </main>
+  )
+}

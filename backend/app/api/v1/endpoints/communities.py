@@ -60,8 +60,16 @@ async def create_community(payload: CommunityCreate, db: DBSession, current_user
 
 @router.get("", response_model=list[CommunityWithRole])
 async def list_communities(db: DBSession, current_user: CurrentUser):
+    # Sous-requête corrélée : compte tous les membres de chaque communauté
+    member_count_sq = (
+        select(func.count())
+        .select_from(CommunityMember)
+        .where(CommunityMember.community_id == Community.id)
+        .correlate(Community)
+        .scalar_subquery()
+    )
     rows = await db.execute(
-        select(Community, CommunityMember.role)
+        select(Community, CommunityMember.role, member_count_sq.label("member_count"))
         .join(
             CommunityMember,
             (CommunityMember.community_id == Community.id)
@@ -70,8 +78,8 @@ async def list_communities(db: DBSession, current_user: CurrentUser):
         .order_by(Community.created_at.desc())
     )
     return [
-        CommunityWithRole(**CommunityRead.model_validate(c).model_dump(), current_user_role=role)
-        for c, role in rows.all()
+        CommunityWithRole(**CommunityRead.model_validate(c).model_dump(), current_user_role=role, member_count=count)
+        for c, role, count in rows.all()
     ]
 
 

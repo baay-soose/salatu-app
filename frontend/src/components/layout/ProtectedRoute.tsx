@@ -1,11 +1,7 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 
-interface Props {
-  children: React.ReactNode
-}
-
-export function ProtectedRoute({ children }: Props) {
+export function ProtectedRoute() {
   const { isAuthenticated, isLoading } = useAuth()
 
   if (isLoading) {
@@ -20,5 +16,5 @@ export function ProtectedRoute({ children }: Props) {
     return <Navigate to="/login" replace />
   }
 
-  return <>{children}</>
+  return <Outlet />
 }

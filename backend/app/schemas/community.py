@@ -27,8 +27,9 @@ class CommunityRead(BaseModel):
 
 
 class CommunityWithRole(CommunityRead):
-    """CommunityRead enrichi du rôle de l'utilisateur courant — pour les listes."""
+    """CommunityRead enrichi du rôle de l'utilisateur courant et du nombre de membres."""
     current_user_role: MemberRole
+    member_count: int = 0
 
 
 class MemberRead(BaseModel):

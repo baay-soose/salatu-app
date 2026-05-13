@@ -1,94 +1,103 @@
-import { LogOut, Users } from 'lucide-react'
+import { useState } from 'react'
+import { LogIn, Plus, Users } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { useMyCommunities } from '@/hooks/useCommunities'
+import { CommunityCard } from '@/components/communities/CommunityCard'
+import { CreateCommunityDialog } from '@/components/communities/CreateCommunityDialog'
+import { JoinCommunityDialog } from '@/components/communities/JoinCommunityDialog'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 
-function initials(name: string) {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
+function CommunitiesSkeleton() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {[1, 2, 3].map((i) => (
+        <Card key={i} className="p-5 space-y-3">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-1/2" />
+        </Card>
+      ))}
+    </div>
+  )
 }
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
+  const { data: communities, isLoading, isError, refetch } = useMyCommunities()
+  const [createOpen, setCreateOpen] = useState(false)
+  const [joinOpen, setJoinOpen] = useState(false)
 
   if (!user) return null
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50/50 to-white">
-      {/* Header */}
-      <header className="border-b bg-white/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">🌿</span>
-            <span className="font-semibold text-emerald-800">Niyya</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-emerald-100 text-emerald-800 text-xs font-medium">
-                {initials(user.nom_complet)}
-              </AvatarFallback>
-            </Avatar>
-            <Button variant="ghost" size="sm" onClick={logout} className="gap-1.5 text-muted-foreground">
-              <LogOut className="h-4 w-4" />
-              Se déconnecter
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      {/* Contenu */}
-      <main className="mx-auto max-w-3xl px-4 py-10">
-        <div className="mb-8">
+    <main className="mx-auto max-w-4xl px-4 py-8">
+      {/* En-tête de page */}
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
           <h1 className="text-2xl font-semibold text-foreground">
             Bonjour, {user.nom_complet.split(' ')[0]} 👋
           </h1>
-          <p className="mt-1 text-muted-foreground text-sm">
-            Bienvenue sur Niyya — vos communautés de prière collective.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Mes communautés de prière</p>
         </div>
 
-        {/* Placeholder sessions 5 */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Card className="border-dashed">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Users className="h-4 w-4" />
-                <CardTitle className="text-sm font-medium">Mes communautés</CardTitle>
-              </div>
-              <CardDescription className="text-xs">
-                Créez ou rejoignez une communauté pour commencer.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button variant="outline" size="sm" className="w-full text-emerald-700 border-emerald-200 hover:bg-emerald-50" disabled>
-                Bientôt disponible
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card className="border-dashed">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <span className="text-base">🤲</span>
-                <CardTitle className="text-sm font-medium">Sessions actives</CardTitle>
-              </div>
-              <CardDescription className="text-xs">
-                Vos objectifs de prière en cours.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button variant="outline" size="sm" className="w-full text-emerald-700 border-emerald-200 hover:bg-emerald-50" disabled>
-                Bientôt disponible
-              </Button>
-            </CardContent>
-          </Card>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setJoinOpen(true)} className="gap-1.5">
+            <LogIn className="h-4 w-4" />
+            Rejoindre
+          </Button>
+          <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-1.5">
+            <Plus className="h-4 w-4" />
+            Créer une communauté
+          </Button>
         </div>
-      </main>
-    </div>
+      </div>
+
+      {/* Contenu */}
+      {isLoading && <CommunitiesSkeleton />}
+
+      {isError && (
+        <div className="flex flex-col items-center gap-3 py-16 text-center">
+          <p className="text-muted-foreground">Une erreur est survenue.</p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            Réessayer
+          </Button>
+        </div>
+      )}
+
+      {!isLoading && !isError && communities && communities.length === 0 && (
+        <Card className="flex flex-col items-center gap-4 py-16 text-center px-6 border-dashed">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100">
+            <Users className="h-6 w-6 text-emerald-700" />
+          </div>
+          <div>
+            <p className="font-medium">Aucune communauté pour l'instant</p>
+            <p className="mt-1 text-sm text-muted-foreground max-w-sm mx-auto">
+              Créez-en une ou rejoignez-en une existante avec un code d'invitation.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setJoinOpen(true)}>
+              Rejoindre
+            </Button>
+            <Button size="sm" onClick={() => setCreateOpen(true)}>
+              Créer une communauté
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {!isLoading && !isError && communities && communities.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {communities.map((c) => (
+            <CommunityCard key={c.id} community={c} />
+          ))}
+        </div>
+      )}
+
+      <CreateCommunityDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <JoinCommunityDialog open={joinOpen} onOpenChange={setJoinOpen} />
+    </main>
   )
 }

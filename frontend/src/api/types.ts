@@ -7,22 +7,28 @@ export interface User {
   created_at: string
 }
 
+export type MemberRole = 'admin' | 'membre'
+
 export interface Community {
   id: string
   nom: string
   description: string | null
+  admin_id: string
   code_invitation: string
   created_at: string
+  current_user_role: MemberRole
   member_count: number
-  user_role: 'admin' | 'member'
 }
 
 export interface CommunityMember {
   user_id: string
   nom_complet: string
-  email: string
-  role: 'admin' | 'member'
+  role: MemberRole
   joined_at: string
+}
+
+export interface CommunityDetail extends Community {
+  members: CommunityMember[]
 }
 
 export type SessionStatus = 'active' | 'complete' | 'archivee'
@@ -53,16 +59,7 @@ export interface PrayerSessionDetail extends PrayerSession {
   contributions: ContributionSummary[]
 }
 
-export interface Contribution {
-  id: string
-  session_id: string
-  user_id: string
-  montant_reserve: number
-  montant_complete: number
-  updated_at: string
-}
-
-// Réponses API Auth
+// Auth
 export interface TokenPair {
   access_token: string
   refresh_token: string
@@ -80,15 +77,7 @@ export interface RegisterRequest {
   password: string
 }
 
-// Payload des formulaires
-export interface ReserveRequest {
-  montant: number
-}
-
-export interface ProgressRequest {
-  montant_complete: number
-}
-
+// Request payloads
 export interface CreateCommunityRequest {
   nom: string
   description?: string
@@ -96,6 +85,14 @@ export interface CreateCommunityRequest {
 
 export interface JoinCommunityRequest {
   code_invitation: string
+}
+
+export interface ReserveRequest {
+  montant: number
+}
+
+export interface ProgressRequest {
+  montant_complete: number
 }
 
 export interface CreateSessionRequest {

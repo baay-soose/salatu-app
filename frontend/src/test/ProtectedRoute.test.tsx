@@ -5,15 +5,11 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
 
 vi.mock('@/api/auth', () => ({
-  authApi: {
-    me: vi.fn(),
-  },
+  authApi: { me: vi.fn() },
 }))
 
 vi.mock('@/api/client', () => ({
-  apiClient: {},
-  saveTokens: vi.fn(),
-  clearTokens: vi.fn(),
+  apiClient: {}, saveTokens: vi.fn(), clearTokens: vi.fn(),
 }))
 
 function renderWithRoute(authenticated: boolean) {
@@ -29,14 +25,9 @@ function renderWithRoute(authenticated: boolean) {
       <MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route path="/login" element={<div>Page de connexion</div>} />
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <div>Contenu protégé</div>
-              </ProtectedRoute>
-            }
-          />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<div>Contenu protégé</div>} />
+          </Route>
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -56,13 +47,10 @@ describe('ProtectedRoute', () => {
     })
   })
 
-  it("affiche le contenu si un token est présent (en attente de l'API)", async () => {
+  it("affiche le contenu si un token et un utilisateur valide", async () => {
     const { authApi } = await import('@/api/auth')
     vi.mocked(authApi.me).mockResolvedValueOnce({
-      id: '1',
-      email: 'a@b.com',
-      nom_complet: 'Alice',
-      created_at: new Date().toISOString(),
+      id: '1', email: 'a@b.com', nom_complet: 'Alice', created_at: new Date().toISOString(),
     })
 
     renderWithRoute(true)
