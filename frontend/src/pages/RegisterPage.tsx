@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAuth } from '@/hooks/useAuth'
+import { Logo } from '@/components/branding/Logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -54,12 +55,9 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-emerald-50 to-white px-4 py-8">
-      <div className="mb-8 text-center">
-        <div className="mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🌿</span>
-          <span className="text-2xl font-semibold tracking-tight text-emerald-800">Niyya</span>
-        </div>
-        <p className="text-sm text-muted-foreground">Rejoignez votre communauté de prière</p>
+      <div className="mb-8 text-center flex flex-col items-center">
+        <Logo size={48} showText />
+        <p className="text-sm text-muted-foreground mt-2">Rejoignez votre communauté de prière</p>
       </div>
 
       <Card className="w-full max-w-sm shadow-sm">

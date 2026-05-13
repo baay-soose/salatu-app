@@ -12,7 +12,7 @@ vi.mock('@/api/client', () => ({
   apiClient: {}, saveTokens: vi.fn(), clearTokens: vi.fn(),
 }))
 
-function renderWithRoute(authenticated: boolean) {
+function renderWithRoute(authenticated: boolean, initialPath = '/protected') {
   if (authenticated) {
     localStorage.setItem('access_token', 'fake-token')
   } else {
@@ -22,11 +22,11 @@ function renderWithRoute(authenticated: boolean) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={[initialPath]}>
         <Routes>
           <Route path="/login" element={<div>Page de connexion</div>} />
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<div>Contenu protégé</div>} />
+            <Route path="/protected" element={<div>Contenu protégé</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -53,7 +53,7 @@ describe('ProtectedRoute', () => {
       id: '1', email: 'a@b.com', full_name: 'Alice', created_at: new Date().toISOString(),
     })
 
-    renderWithRoute(true)
+    renderWithRoute(true, '/protected')
     await waitFor(() => {
       expect(screen.getByText('Contenu protégé')).toBeInTheDocument()
     })

@@ -20,7 +20,32 @@
       "Bash(python *)",
       "Bash(.venv/Scripts/alembic current *)",
       "Bash(.venv/Scripts/pytest *)",
-      "Bash(gh --version)"
+      "Bash(gh --version)",
+      "Bash(git push *)",
+      "Bash(npm --version)",
+      "Bash(npm create *)",
+      "Bash(npm install *)",
+      "Bash(npm list *)",
+      "Bash(npx shadcn@latest init -y --style new-york --base-color emerald)",
+      "Bash(npx shadcn@latest init --help)",
+      "Bash(npx shadcn@latest init --template vite -y)",
+      "Bash(npx shadcn@latest init --template vite -y -b radix)",
+      "Bash(npx shadcn@latest init --template vite -y -b radix -p nova)",
+      "Bash(npx shadcn@latest add button input label card form progress avatar dialog sonner -y)",
+      "Bash(npx tsc *)",
+      "Bash(npm test *)",
+      "Bash(npm run *)",
+      "Bash(netstat -ano)",
+      "Bash(findstr \":5173\")",
+      "Bash(npx shadcn@latest add skeleton badge -y)",
+      "Bash(.venv\\\\Scripts\\\\pytest -x -q)",
+      "Bash(node -e \"const z = require\\('zod'\\); const s = z.object\\({ count: z.number\\({ invalid_type_error: 'bad' }\\).min\\(1, 'min1'\\) }\\); console.log\\(JSON.stringify\\(s.safeParse\\({ count: 0 }\\)\\)\\)\")",
+      "Bash(node -e \"const pkg = require\\('./node_modules/@hookform/resolvers/package.json'\\); console.log\\(pkg.version\\)\")",
+      "Bash(node -e ' *)",
+      "Bash(xargs cat)",
+      "Bash(.venv\\\\Scripts\\\\python.exe -c \"from app.main import app; routes = [r.path for r in app.routes]; print\\('\\\\n'.join\\(r for r in routes if 'session' in r.lower\\(\\) or 'communit' in r.lower\\(\\)\\)\\)\")",
+      "PowerShell(npm list *)",
+      "Bash(node scripts/generate-icons.js)"
     ]
   }
 }

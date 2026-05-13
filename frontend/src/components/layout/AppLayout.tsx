@@ -1,6 +1,7 @@
 import { LogOut } from 'lucide-react'
 import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
+import { Logo } from '@/components/branding/Logo'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { avatarColorClass, initials } from '@/lib/avatarUtils'
@@ -12,9 +13,8 @@ export function AppLayout() {
     <div className="min-h-screen bg-gradient-to-b from-emerald-50/50 to-white">
       <header className="sticky top-0 z-10 border-b bg-white/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <span className="text-xl">🌿</span>
-            <span className="font-semibold text-emerald-800">Niyya</span>
+          <Link to="/" className="hover:opacity-80 transition-opacity">
+            <Logo size={36} showText />
           </Link>
 
           {user && (
