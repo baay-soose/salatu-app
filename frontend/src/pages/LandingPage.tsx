@@ -20,7 +20,7 @@ export default function LandingPage() {
       </header>
 
       {/* Hero */}
-      <main className="flex-1 flex flex-col items-center justify-center relative overflow-hidden px-6 py-16 md:py-24">
+      <main className="flex-1 flex flex-col items-center justify-center relative px-6 py-16 md:py-24">
         {/* Logo grand */}
         <div className="animate-fade-in mb-8 md:mb-10">
           <Logo size={80} showText={false} />
@@ -55,7 +55,7 @@ export default function LandingPage() {
 
         {/* Silhouette mosquée */}
         <div className="animate-fade-in-up delay-400 absolute bottom-0 left-0 right-0 pointer-events-none">
-          <MosqueSilhouette className="w-full text-emerald-700 opacity-[15%]" />
+          <MosqueSilhouette className="w-full text-emerald-700 opacity-20" />
         </div>
       </main>
 
