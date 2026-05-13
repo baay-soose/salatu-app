@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { authApi } from '@/api/auth'
 import { clearTokens, saveTokens } from '@/api/client'
+import { parseApiError } from '@/api/errors'
 import type { LoginRequest, RegisterRequest } from '@/api/types'
 
 export function useAuth() {
@@ -25,16 +27,22 @@ export function useAuth() {
       queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
       navigate('/')
     },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Email ou mot de passe incorrect'))
+    },
   })
 
   const registerMutation = useMutation({
     mutationFn: (data: RegisterRequest) => authApi.register(data),
     onSuccess: async (_user, vars) => {
-      // Après inscription on connecte directement
       const tokens = await authApi.login({ email: vars.email, password: vars.password })
       saveTokens(tokens)
       queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
+      toast.success('Compte créé avec succès !')
       navigate('/')
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Impossible de créer le compte'))
     },
   })
 

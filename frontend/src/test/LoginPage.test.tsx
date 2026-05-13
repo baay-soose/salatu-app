@@ -6,13 +6,11 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { toast } from 'sonner'
 import LoginPage from '@/pages/LoginPage'
 
-// Mock sonner
 vi.mock('sonner', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
   Toaster: () => null,
 }))
 
-// Mock authApi
 vi.mock('@/api/auth', () => ({
   authApi: {
     login: vi.fn(),
@@ -20,7 +18,6 @@ vi.mock('@/api/auth', () => ({
   },
 }))
 
-// Mock api/client
 vi.mock('@/api/client', () => ({
   apiClient: {},
   saveTokens: vi.fn(),
@@ -39,6 +36,12 @@ function renderLogin() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+}
+
+async function submitLogin(email = 'test@test.com', password = 'wrongpass') {
+  await userEvent.type(screen.getByLabelText(/email/i), email)
+  await userEvent.type(screen.getByLabelText(/mot de passe/i), password)
+  await userEvent.click(screen.getByRole('button', { name: /se connecter/i }))
 }
 
 describe('LoginPage', () => {
@@ -61,17 +64,37 @@ describe('LoginPage', () => {
     })
   })
 
-  it('appelle login et affiche le toast erreur si credentials incorrects', async () => {
+  it('affiche le message du backend si credentials incorrects', async () => {
     const { authApi } = await import('@/api/auth')
-    vi.mocked(authApi.login).mockRejectedValueOnce(new Error('401'))
+    // Simule une 401 avec le message du backend
+    vi.mocked(authApi.login).mockRejectedValueOnce({
+      response: { status: 401, data: { detail: 'Email ou mot de passe incorrect' } },
+    })
 
     renderLogin()
-    await userEvent.type(screen.getByLabelText(/email/i), 'test@test.com')
-    await userEvent.type(screen.getByLabelText(/mot de passe/i), 'wrongpass')
-    await userEvent.click(screen.getByRole('button', { name: /se connecter/i }))
+    await submitLogin()
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Email ou mot de passe incorrect')
+    })
+  })
+
+  it("affiche 'impossible de contacter le serveur' sur erreur réseau", async () => {
+    const { authApi } = await import('@/api/auth')
+    // Simule une erreur réseau Axios : request défini, response absent
+    vi.mocked(authApi.login).mockRejectedValueOnce({
+      request: new XMLHttpRequest(),
+      response: undefined,
+      message: 'Network Error',
+    })
+
+    renderLogin()
+    await submitLogin()
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        'Impossible de contacter le serveur, vérifiez votre connexion',
+      )
     })
   })
 
@@ -90,9 +113,7 @@ describe('LoginPage', () => {
     })
 
     renderLogin()
-    await userEvent.type(screen.getByLabelText(/email/i), 'test@test.com')
-    await userEvent.type(screen.getByLabelText(/mot de passe/i), 'password123')
-    await userEvent.click(screen.getByRole('button', { name: /se connecter/i }))
+    await submitLogin('test@test.com', 'password123')
 
     await waitFor(() => {
       expect(screen.getByText('Dashboard')).toBeInTheDocument()

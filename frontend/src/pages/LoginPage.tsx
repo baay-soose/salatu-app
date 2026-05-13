@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,7 +34,7 @@ export default function LoginPage() {
     try {
       await login(data)
     } catch {
-      toast.error('Email ou mot de passe incorrect')
+      // toast d'erreur géré dans useAuth → onError
     }
   }
 

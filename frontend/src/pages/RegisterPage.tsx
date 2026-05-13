@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -47,12 +46,9 @@ export default function RegisterPage() {
         email: data.email,
         password: data.password,
       })
-      toast.success('Compte créé avec succès !')
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-        ?? 'Une erreur est survenue'
-      toast.error(msg)
+      // toast succès et toast erreur gérés dans useAuth → onSuccess / onError
+    } catch {
+      // empêche l'unhandled promise rejection, le toast est déjà affiché
     }
   }
 
