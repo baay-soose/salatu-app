@@ -25,6 +25,7 @@ env/
 # ── Frontend ─────────────────────────────────────────────────────────────────
 node_modules/
 frontend/dist/
+frontend/.env
 frontend/.env.local
 
 # ── Éditeurs / OS ────────────────────────────────────────────────────────────

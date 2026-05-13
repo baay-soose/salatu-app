@@ -1,0 +1,104 @@
+import { useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { toast } from 'sonner'
+import { useAuth } from '@/hooks/useAuth'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+
+const schema = z.object({
+  email: z.string().email('Adresse email invalide'),
+  password: z.string().min(1, 'Mot de passe requis'),
+})
+
+type FormValues = z.infer<typeof schema>
+
+export default function LoginPage() {
+  const navigate = useNavigate()
+  const { login, loginPending, isAuthenticated } = useAuth()
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormValues>({ resolver: zodResolver(schema) })
+
+  useEffect(() => {
+    if (isAuthenticated) navigate('/', { replace: true })
+  }, [isAuthenticated, navigate])
+
+  const onSubmit = async (data: FormValues) => {
+    try {
+      await login(data)
+    } catch {
+      toast.error('Email ou mot de passe incorrect')
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-emerald-50 to-white px-4">
+      <div className="mb-8 text-center">
+        <div className="mb-2 flex items-center justify-center gap-2">
+          <span className="text-3xl">🌿</span>
+          <span className="text-2xl font-semibold tracking-tight text-emerald-800">Niyya</span>
+        </div>
+        <p className="text-sm text-muted-foreground">Vos intentions collectives, en un seul endroit</p>
+      </div>
+
+      <Card className="w-full max-w-sm shadow-sm">
+        <CardHeader className="space-y-1">
+          <CardTitle className="text-xl">Se connecter</CardTitle>
+          <CardDescription>Entrez vos identifiants pour accéder à votre compte</CardDescription>
+        </CardHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="vous@exemple.com"
+                autoComplete="email"
+                {...register('email')}
+              />
+              {errors.email && (
+                <p className="text-xs text-destructive">{errors.email.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="password">Mot de passe</Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder="••••••••"
+                autoComplete="current-password"
+                {...register('password')}
+              />
+              {errors.password && (
+                <p className="text-xs text-destructive">{errors.password.message}</p>
+              )}
+            </div>
+          </CardContent>
+
+          <CardFooter className="flex flex-col gap-3">
+            <Button type="submit" className="w-full" disabled={loginPending}>
+              {loginPending ? 'Connexion…' : 'Se connecter'}
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              Pas encore de compte ?{' '}
+              <Link to="/register" className="text-emerald-700 hover:underline font-medium">
+                S'inscrire
+              </Link>
+            </p>
+          </CardFooter>
+        </form>
+      </Card>
+    </div>
+  )
+}
