@@ -34,14 +34,25 @@ class Community(Base):
         "CommunityMember",
         back_populates="community",
         cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    sessions: Mapped[list[PrayerSession]] = relationship(
+        "PrayerSession",
+        back_populates="community",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
 
 class CommunityMember(Base):
     __tablename__ = "community_members"
 
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
-    community_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("communities.id"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    community_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), primary_key=True
+    )
     role: Mapped[MemberRole] = mapped_column(
         SAEnum(MemberRole, values_callable=lambda e: [m.value for m in e]),
         nullable=False,

@@ -27,4 +27,15 @@ class User(Base):
     memberships: Mapped[list[CommunityMember]] = relationship(
         "CommunityMember",
         back_populates="user",
+        passive_deletes=True,
+    )
+    sessions_created: Mapped[list[PrayerSession]] = relationship(
+        "PrayerSession",
+        back_populates="creator",
+        foreign_keys="[PrayerSession.created_by]",
+    )
+    contributions: Mapped[list[Contribution]] = relationship(
+        "Contribution",
+        back_populates="user",
+        passive_deletes=True,
     )

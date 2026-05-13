@@ -2,7 +2,7 @@ import secrets
 import uuid
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.core.deps import CurrentUser, DBSession
@@ -15,47 +15,15 @@ from app.schemas.community import (
     CommunityWithRole,
     MemberRead,
 )
+from app.services.communities import require_membership
 
 router = APIRouter(prefix="/communities", tags=["communities"])
 
-# Alphabet sans caractères ambigus (0/O, 1/I/l)
 _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 def _generate_invitation_code() -> str:
     return "".join(secrets.choice(_CODE_ALPHABET) for _ in range(8))
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-
-async def _require_membership(
-    community_id: uuid.UUID,
-    user_id: uuid.UUID,
-    db: DBSession,
-    *,
-    require_admin: bool = False,
-) -> CommunityMember:
-    result = await db.execute(
-        select(CommunityMember).where(
-            CommunityMember.community_id == community_id,
-            CommunityMember.user_id == user_id,
-        )
-    )
-    membership = result.scalar_one_or_none()
-    if not membership:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Communauté introuvable ou accès refusé",
-        )
-    if require_admin and membership.role != MemberRole.admin:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Action réservée aux admins",
-        )
-    return membership
 
 
 # ---------------------------------------------------------------------------
@@ -78,7 +46,7 @@ async def create_community(payload: CommunityCreate, db: DBSession, current_user
         code_invitation=code,
     )
     db.add(community)
-    await db.flush()  # obtenir community.id avant d'insérer le membre
+    await db.flush()
 
     db.add(CommunityMember(
         user_id=current_user.id,
@@ -109,7 +77,7 @@ async def list_communities(db: DBSession, current_user: CurrentUser):
 
 @router.get("/{community_id}", response_model=CommunityDetail)
 async def get_community(community_id: uuid.UUID, db: DBSession, current_user: CurrentUser):
-    my_membership = await _require_membership(community_id, current_user.id, db)
+    my_membership = await require_membership(community_id, current_user.id, db)
 
     result = await db.execute(
         select(Community)
@@ -160,12 +128,11 @@ async def join_community(payload: CommunityJoin, db: DBSession, current_user: Cu
             detail="Vous êtes déjà membre de cette communauté",
         )
 
-    member = CommunityMember(
+    db.add(CommunityMember(
         user_id=current_user.id,
         community_id=community.id,
         role=MemberRole.membre,
-    )
-    db.add(member)
+    ))
     await db.commit()
     await db.refresh(community)
 
@@ -175,17 +142,48 @@ async def join_community(payload: CommunityJoin, db: DBSession, current_user: Cu
     )
 
 
-@router.delete(
-    "/{community_id}/members/{user_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-)
+@router.post("/{community_id}/leave", status_code=status.HTTP_204_NO_CONTENT)
+async def leave_community(community_id: uuid.UUID, db: DBSession, current_user: CurrentUser):
+    membership = await require_membership(community_id, current_user.id, db)
+
+    if membership.role == MemberRole.admin:
+        admin_count = await db.scalar(
+            select(func.count()).select_from(CommunityMember).where(
+                CommunityMember.community_id == community_id,
+                CommunityMember.role == MemberRole.admin,
+            )
+        )
+        if admin_count <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Promouvez un autre membre comme administrateur avant de quitter",
+            )
+
+    await db.delete(membership)
+    await db.commit()
+
+
+@router.delete("/{community_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_community(community_id: uuid.UUID, db: DBSession, current_user: CurrentUser):
+    await require_membership(community_id, current_user.id, db, require_admin=True)
+
+    result = await db.execute(select(Community).where(Community.id == community_id))
+    community = result.scalar_one_or_none()
+    if not community:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Communauté introuvable")
+
+    await db.delete(community)
+    await db.commit()
+
+
+@router.delete("/{community_id}/members/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_member(
     community_id: uuid.UUID,
     user_id: uuid.UUID,
     db: DBSession,
     current_user: CurrentUser,
 ):
-    await _require_membership(community_id, current_user.id, db, require_admin=True)
+    await require_membership(community_id, current_user.id, db, require_admin=True)
 
     if user_id == current_user.id:
         raise HTTPException(
@@ -201,10 +199,7 @@ async def remove_member(
     )
     target = result.scalar_one_or_none()
     if not target:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Membre introuvable",
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Membre introuvable")
 
     await db.delete(target)
     await db.commit()
