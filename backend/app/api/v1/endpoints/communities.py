@@ -2,7 +2,7 @@ import secrets
 import uuid
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
 from app.core.deps import CurrentUser, DBSession
@@ -196,13 +196,7 @@ async def update_community(
 @router.delete("/{community_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_community(community_id: uuid.UUID, db: DBSession, current_user: CurrentUser):
     await require_membership(community_id, current_user.id, db, require_admin=True)
-
-    result = await db.execute(select(Community).where(Community.id == community_id))
-    community = result.scalar_one_or_none()
-    if not community:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Communauté introuvable")
-
-    await db.delete(community)
+    await db.execute(delete(Community).where(Community.id == community_id))
     await db.commit()
 
 

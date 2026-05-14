@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
 from app.core.deps import CurrentUser, DBSession
@@ -144,8 +144,7 @@ async def update_session(
 async def delete_session(session_id: uuid.UUID, db: DBSession, current_user: CurrentUser):
     session = await _get_session_or_404(session_id, db)
     await require_membership(session.community_id, current_user.id, db, require_admin=True)
-
-    await db.delete(session)
+    await db.execute(delete(PrayerSession).where(PrayerSession.id == session_id))
     await db.commit()
 
 
