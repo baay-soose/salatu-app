@@ -5,11 +5,14 @@ import { Button } from '@/components/ui/button'
 export default function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col relative overflow-hidden">
-      {/* Background illustration */}
-      <div className="absolute inset-0 -z-10">
-        <picture>
+      {/* Background fill — visible behind the illustration on wide screens */}
+      <div className="absolute inset-0 -z-20 bg-gradient-to-b from-emerald-50/30 via-white to-emerald-50/40" />
+
+      {/* Background illustration — entièrement visible, sans rogner */}
+      <div className="absolute inset-0 -z-10 flex items-center justify-center overflow-hidden">
+        <picture className="w-full h-full flex items-center justify-center">
           <source
-            media="(min-width: 1024px)"
+            media="(min-width: 1280px)"
             srcSet="/illustrations/landing-illustration-desktop.webp"
             type="image/webp"
           />
@@ -25,15 +28,15 @@ export default function LandingPage() {
           <img
             src="/illustrations/landing-illustration-fallback.png"
             alt=""
-            className="w-full h-full object-cover object-top opacity-60"
+            className="max-w-full max-h-full w-auto h-auto object-contain opacity-50"
             loading="eager"
             fetchPriority="high"
           />
         </picture>
       </div>
 
-      {/* Gradient overlay for text readability */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-white/75 via-white/55 to-white/85" />
+      {/* Overlay pour lisibilité du texte */}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-white/40 via-white/20 to-white/60" />
 
       {/* Header */}
       <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-sm border-b border-emerald-100/60">
@@ -70,7 +73,7 @@ export default function LandingPage() {
             <Link to="/register">Commencer gratuitement</Link>
           </Button>
           <p className="text-xs text-slate-600 mt-3">
-            Gratuit · Aucune carte requise
+           
           </p>
         </div>
       </main>
