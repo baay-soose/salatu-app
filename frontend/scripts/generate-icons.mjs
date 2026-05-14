@@ -28,8 +28,11 @@ function roundedMask(size, radiusRatio = 0.22) {
 }
 
 // Generate a resized logo PNG with transparent rounded corners.
+// trim() removes any white border/padding in the source before resizing,
+// then the mask clips the remaining white corners to transparent.
 async function logoWithRoundedCorners(size, compressionLevel = 9) {
-  return sharp(logoSource)
+  const trimmed = await sharp(logoSource).trim().toBuffer()
+  return sharp(trimmed)
     .resize(size, size)
     .composite([{ input: roundedMask(size), blend: 'dest-in' }])
     .png({ compressionLevel })
