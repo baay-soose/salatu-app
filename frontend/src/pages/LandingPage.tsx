@@ -25,7 +25,7 @@ export default function LandingPage() {
           <img
             src="/illustrations/landing-illustration-fallback.png"
             alt=""
-            className="w-full h-full object-cover object-center opacity-60"
+            className="w-full h-full object-cover object-top opacity-60"
             loading="eager"
             fetchPriority="high"
           />
