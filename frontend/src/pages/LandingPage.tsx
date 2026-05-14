@@ -40,9 +40,7 @@ export default function LandingPage() {
                 >
                   <Link to="/register">Commencer gratuitement</Link>
                 </Button>
-                <p className="mt-3 text-xs text-slate-500">
-                  Aucune carte bancaire · 100% gratuit
-                </p>
+                
               </div>
             </div>
 
