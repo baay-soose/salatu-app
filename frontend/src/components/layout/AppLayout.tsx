@@ -45,6 +45,10 @@ export function AppLayout() {
       </header>
 
       <Outlet />
+
+      <footer className="py-6 text-sm text-slate-500 text-center border-t">
+        © {new Date().getFullYear()} BSN, Inc. Tous les droits sont réservés.
+      </footer>
     </div>
   )
 }
