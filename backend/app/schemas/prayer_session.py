@@ -1,42 +1,55 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
+from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
-from app.models.prayer_session import SessionStatus
+from app.models.prayer_session import SessionStatus, SessionType
+from app.schemas.contribution import ContributionRead
 
 
-class PrayerSessionCreate(BaseModel):
-    title: str
-    prayer_type: str
-    target_count: int
+# ---------------------------------------------------------------------------
+# Schémas de création — discriminés par session_type
+# ---------------------------------------------------------------------------
+
+class QuranSessionCreate(BaseModel):
+    session_type: Literal[SessionType.QURAN]
+    title: str = Field(min_length=3, max_length=100)
+    khatm_repetitions: int = Field(ge=1, le=100)
     deadline: datetime | None = None
 
-    @field_validator("target_count")
-    @classmethod
-    def objectif_positif(cls, v: int) -> int:
-        if v <= 0:
-            raise ValueError("L'objectif doit être supérieur à 0")
-        return v
+
+class DrussSessionCreate(BaseModel):
+    session_type: Literal[SessionType.DRUSS]
+    title: str = Field(min_length=3, max_length=100)
+    content_name: str = Field(min_length=2, max_length=100)
+    target_count: int = Field(ge=1)
+    deadline: datetime | None = None
 
 
-class PrayerSessionRead(BaseModel):
-    id: uuid.UUID
-    community_id: uuid.UUID
-    title: str
-    prayer_type: str
-    target_count: int
-    deadline: datetime | None
-    status: SessionStatus
-    created_by: uuid.UUID | None
-    created_at: datetime
+class WirdSessionCreate(BaseModel):
+    session_type: Literal[SessionType.WIRD]
+    title: str = Field(min_length=3, max_length=100)
+    content_name: str = Field(min_length=2, max_length=100)
+    target_count: int = Field(ge=1)
+    deadline: datetime | None = None
 
-    model_config = {"from_attributes": True}
 
+PrayerSessionCreate = Annotated[
+    Union[QuranSessionCreate, DrussSessionCreate, WirdSessionCreate],
+    Field(discriminator="session_type"),
+]
+
+
+# ---------------------------------------------------------------------------
+# Schéma de mise à jour
+# ---------------------------------------------------------------------------
 
 class PrayerSessionUpdate(BaseModel):
     title: str | None = None
-    prayer_type: str | None = None
+    content_name: str | None = None
     target_count: int | None = None
     deadline: datetime | None = None
 
@@ -48,6 +61,37 @@ class PrayerSessionUpdate(BaseModel):
         return v
 
 
+# ---------------------------------------------------------------------------
+# Schémas de lecture
+# ---------------------------------------------------------------------------
+
+class PrayerSessionRead(BaseModel):
+    id: uuid.UUID
+    community_id: uuid.UUID
+    session_type: SessionType
+    title: str
+    status: SessionStatus
+    deadline: datetime | None
+    created_by: uuid.UUID | None
+    created_at: datetime
+    khatm_repetitions: int | None
+    content_name: str | None
+    target_count: int | None
+
+    model_config = {"from_attributes": True}
+
+
+class JuzAssignmentRead(BaseModel):
+    id: uuid.UUID
+    juz_number: int
+    repetition_index: int
+    user_id: uuid.UUID | None
+    user_full_name: str | None
+    completed: bool
+    reserved_at: datetime | None
+    completed_at: datetime | None
+
+
 class ContributionSummary(BaseModel):
     user_id: uuid.UUID
     full_name: str
@@ -56,7 +100,26 @@ class ContributionSummary(BaseModel):
 
 
 class PrayerSessionDetail(PrayerSessionRead):
-    total_reserved: int
-    total_completed: int
+    # Stats DRUSS/WIRD
+    total_pledged: int | None
+    total_completed: int | None
     completion_percentage: float
     contributions: list[ContributionSummary]
+
+    # Stats QURAN
+    juz_total: int | None
+    juz_reserved: int | None
+    juz_completed: int | None
+    juz_assignments: list[JuzAssignmentRead]
+
+    # Données propres au membre courant
+    my_contribution: ContributionRead | None
+    my_juz_count: int | None
+
+
+# ---------------------------------------------------------------------------
+# Schémas pour les endpoints juz
+# ---------------------------------------------------------------------------
+
+class JuzActionRequest(BaseModel):
+    juz_ids: list[uuid.UUID] = Field(min_length=1)

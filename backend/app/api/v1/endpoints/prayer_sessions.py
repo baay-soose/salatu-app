@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import delete, func, select
@@ -6,13 +9,17 @@ from sqlalchemy.orm import selectinload
 
 from app.core.deps import CurrentUser, DBSession
 from app.models.contribution import Contribution
-from app.models.prayer_session import PrayerSession, SessionStatus
+from app.models.juz_assignment import JuzAssignment
+from app.models.prayer_session import PrayerSession, SessionStatus, SessionType
 from app.schemas.prayer_session import (
     ContributionSummary,
+    JuzActionRequest,
+    JuzAssignmentRead,
     PrayerSessionCreate,
     PrayerSessionDetail,
     PrayerSessionRead,
     PrayerSessionUpdate,
+    QuranSessionCreate,
 )
 from app.services.communities import require_membership
 
@@ -29,10 +36,22 @@ async def _get_session_or_404(session_id: uuid.UUID, db: DBSession) -> PrayerSes
     return session
 
 
-# ---------------------------------------------------------------------------
-# Endpoints
-# ---------------------------------------------------------------------------
+def _build_juz_read(j: JuzAssignment) -> JuzAssignmentRead:
+    return JuzAssignmentRead(
+        id=j.id,
+        juz_number=j.juz_number,
+        repetition_index=j.repetition_index,
+        user_id=j.user_id,
+        user_full_name=j.user.full_name if j.user else None,
+        completed=j.completed,
+        reserved_at=j.reserved_at,
+        completed_at=j.completed_at,
+    )
 
+
+# ---------------------------------------------------------------------------
+# CRUD sessions
+# ---------------------------------------------------------------------------
 
 @router.post(
     "/communities/{community_id}/sessions",
@@ -49,13 +68,30 @@ async def create_session(
 
     session = PrayerSession(
         community_id=community_id,
+        session_type=payload.session_type,
         title=payload.title,
-        prayer_type=payload.prayer_type,
-        target_count=payload.target_count,
         deadline=payload.deadline,
         created_by=current_user.id,
     )
+
+    if isinstance(payload, QuranSessionCreate):
+        session.khatm_repetitions = payload.khatm_repetitions
+    else:
+        session.content_name = payload.content_name
+        session.target_count = payload.target_count
+
     db.add(session)
+    await db.flush()
+
+    if isinstance(payload, QuranSessionCreate):
+        for rep in range(1, payload.khatm_repetitions + 1):
+            for juz in range(1, 31):
+                db.add(JuzAssignment(
+                    session_id=session.id,
+                    juz_number=juz,
+                    repetition_index=rep,
+                ))
+
     await db.commit()
     await db.refresh(session)
     return session
@@ -77,7 +113,10 @@ async def list_sessions(community_id: uuid.UUID, db: DBSession, current_user: Cu
 async def get_session(session_id: uuid.UUID, db: DBSession, current_user: CurrentUser):
     result = await db.execute(
         select(PrayerSession)
-        .options(selectinload(PrayerSession.contributions).selectinload(Contribution.user))
+        .options(
+            selectinload(PrayerSession.contributions).selectinload(Contribution.user),
+            selectinload(PrayerSession.juz_assignments).selectinload(JuzAssignment.user),
+        )
         .where(PrayerSession.id == session_id)
     )
     session = result.scalar_one_or_none()
@@ -86,25 +125,68 @@ async def get_session(session_id: uuid.UUID, db: DBSession, current_user: Curren
 
     await require_membership(session.community_id, current_user.id, db)
 
-    total_reserved = sum(c.reserved_count for c in session.contributions)
-    total_completed = sum(c.completed_count for c in session.contributions)
-    completion_percentage = round(total_completed / session.target_count * 100, 1) if session.target_count else 0.0
+    base = PrayerSessionRead.model_validate(session).model_dump()
 
-    return PrayerSessionDetail(
-        **PrayerSessionRead.model_validate(session).model_dump(),
-        total_reserved=total_reserved,
-        total_completed=total_completed,
-        completion_percentage=completion_percentage,
-        contributions=[
-            ContributionSummary(
-                user_id=c.user_id,
-                full_name=c.user.full_name,
-                reserved_count=c.reserved_count,
-                completed_count=c.completed_count,
-            )
-            for c in session.contributions
-        ],
-    )
+    if session.session_type == SessionType.QURAN:
+        juz_total = len(session.juz_assignments)
+        juz_reserved = sum(1 for j in session.juz_assignments if j.user_id is not None)
+        juz_completed = sum(1 for j in session.juz_assignments if j.completed)
+        completion_pct = round(juz_completed / juz_total * 100, 1) if juz_total else 0.0
+        my_juz_count = sum(1 for j in session.juz_assignments if j.user_id == current_user.id)
+
+        return PrayerSessionDetail(
+            **base,
+            total_pledged=None,
+            total_completed=None,
+            completion_percentage=completion_pct,
+            contributions=[],
+            juz_total=juz_total,
+            juz_reserved=juz_reserved,
+            juz_completed=juz_completed,
+            juz_assignments=sorted(
+                [_build_juz_read(j) for j in session.juz_assignments],
+                key=lambda x: (x.repetition_index, x.juz_number),
+            ),
+            my_contribution=None,
+            my_juz_count=my_juz_count,
+        )
+    else:
+        total_pledged = sum(c.reserved_count for c in session.contributions)
+        total_completed = sum(c.completed_count for c in session.contributions)
+        completion_pct = (
+            round(total_completed / session.target_count * 100, 1)
+            if session.target_count
+            else 0.0
+        )
+        my_contrib_orm = next(
+            (c for c in session.contributions if c.user_id == current_user.id), None
+        )
+        from app.schemas.contribution import ContributionRead
+        my_contribution = (
+            ContributionRead.model_validate(my_contrib_orm) if my_contrib_orm else None
+        )
+
+        return PrayerSessionDetail(
+            **base,
+            total_pledged=total_pledged,
+            total_completed=total_completed,
+            completion_percentage=completion_pct,
+            contributions=[
+                ContributionSummary(
+                    user_id=c.user_id,
+                    full_name=c.user.full_name,
+                    reserved_count=c.reserved_count,
+                    completed_count=c.completed_count,
+                )
+                for c in session.contributions
+            ],
+            juz_total=None,
+            juz_reserved=None,
+            juz_completed=None,
+            juz_assignments=[],
+            my_contribution=my_contribution,
+            my_juz_count=None,
+        )
 
 
 @router.patch("/sessions/{session_id}", response_model=PrayerSessionRead)
@@ -116,6 +198,12 @@ async def update_session(
 ):
     session = await _get_session_or_404(session_id, db)
     await require_membership(session.community_id, current_user.id, db, require_admin=True)
+
+    if session.session_type == SessionType.QURAN and payload.target_count is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="target_count n'est pas applicable pour une session Coran",
+        )
 
     if payload.target_count is not None:
         total_reserved = await db.scalar(
@@ -163,3 +251,192 @@ async def close_session(session_id: uuid.UUID, db: DBSession, current_user: Curr
     await db.commit()
     await db.refresh(session)
     return session
+
+
+# ---------------------------------------------------------------------------
+# Endpoints Juz (QURAN uniquement)
+# ---------------------------------------------------------------------------
+
+async def _get_active_quran_session(session_id: uuid.UUID, db: DBSession) -> PrayerSession:
+    result = await db.execute(
+        select(PrayerSession).where(PrayerSession.id == session_id).with_for_update()
+    )
+    session = result.scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session introuvable")
+    if session.session_type != SessionType.QURAN:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cet endpoint est réservé aux sessions de type Coran",
+        )
+    if session.status != SessionStatus.active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Opération impossible sur une session non active",
+        )
+    return session
+
+
+@router.post("/sessions/{session_id}/juz/reserve", response_model=list[JuzAssignmentRead])
+async def reserve_juz(
+    session_id: uuid.UUID,
+    payload: JuzActionRequest,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    session = await _get_active_quran_session(session_id, db)
+    await require_membership(session.community_id, current_user.id, db)
+
+    result = await db.execute(
+        select(JuzAssignment)
+        .where(
+            JuzAssignment.session_id == session_id,
+            JuzAssignment.id.in_(payload.juz_ids),
+        )
+        .with_for_update()
+        .options(selectinload(JuzAssignment.user))
+    )
+    juz_list = result.scalars().all()
+
+    if len(juz_list) != len(payload.juz_ids):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Un ou plusieurs juz introuvables dans cette session",
+        )
+
+    already_taken = [j for j in juz_list if j.user_id is not None and j.user_id != current_user.id]
+    if already_taken:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "message": "Certains juz sont déjà réservés",
+                "juz_ids": [str(j.id) for j in already_taken],
+            },
+        )
+
+    now = datetime.now(timezone.utc)
+    for j in juz_list:
+        j.user_id = current_user.id
+        j.reserved_at = now
+
+    await db.commit()
+    for j in juz_list:
+        await db.refresh(j)
+
+    # Recharger avec user pour user_full_name
+    result = await db.execute(
+        select(JuzAssignment)
+        .where(JuzAssignment.id.in_(payload.juz_ids))
+        .options(selectinload(JuzAssignment.user))
+        .order_by(JuzAssignment.repetition_index, JuzAssignment.juz_number)
+    )
+    return [_build_juz_read(j) for j in result.scalars().all()]
+
+
+@router.post("/sessions/{session_id}/juz/release", response_model=list[JuzAssignmentRead])
+async def release_juz(
+    session_id: uuid.UUID,
+    payload: JuzActionRequest,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    session = await _get_active_quran_session(session_id, db)
+    await require_membership(session.community_id, current_user.id, db)
+
+    result = await db.execute(
+        select(JuzAssignment)
+        .where(
+            JuzAssignment.session_id == session_id,
+            JuzAssignment.id.in_(payload.juz_ids),
+        )
+        .with_for_update()
+        .options(selectinload(JuzAssignment.user))
+    )
+    juz_list = result.scalars().all()
+
+    if len(juz_list) != len(payload.juz_ids):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Un ou plusieurs juz introuvables dans cette session",
+        )
+
+    not_owned = [j for j in juz_list if j.user_id != current_user.id]
+    if not_owned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Vous ne pouvez libérer que vos propres juz",
+        )
+
+    already_completed = [j for j in juz_list if j.completed]
+    if already_completed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "message": "Des juz déjà complétés ne peuvent pas être libérés",
+                "juz_ids": [str(j.id) for j in already_completed],
+            },
+        )
+
+    for j in juz_list:
+        j.user_id = None
+        j.reserved_at = None
+
+    await db.commit()
+
+    result = await db.execute(
+        select(JuzAssignment)
+        .where(JuzAssignment.id.in_(payload.juz_ids))
+        .options(selectinload(JuzAssignment.user))
+        .order_by(JuzAssignment.repetition_index, JuzAssignment.juz_number)
+    )
+    return [_build_juz_read(j) for j in result.scalars().all()]
+
+
+@router.post("/sessions/{session_id}/juz/complete", response_model=list[JuzAssignmentRead])
+async def complete_juz(
+    session_id: uuid.UUID,
+    payload: JuzActionRequest,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    session = await _get_active_quran_session(session_id, db)
+    await require_membership(session.community_id, current_user.id, db)
+
+    result = await db.execute(
+        select(JuzAssignment)
+        .where(
+            JuzAssignment.session_id == session_id,
+            JuzAssignment.id.in_(payload.juz_ids),
+        )
+        .with_for_update()
+        .options(selectinload(JuzAssignment.user))
+    )
+    juz_list = result.scalars().all()
+
+    if len(juz_list) != len(payload.juz_ids):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Un ou plusieurs juz introuvables dans cette session",
+        )
+
+    not_owned = [j for j in juz_list if j.user_id != current_user.id]
+    if not_owned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Vous ne pouvez compléter que vos propres juz",
+        )
+
+    now = datetime.now(timezone.utc)
+    for j in juz_list:
+        j.completed = True
+        j.completed_at = now
+
+    await db.commit()
+
+    result = await db.execute(
+        select(JuzAssignment)
+        .where(JuzAssignment.id.in_(payload.juz_ids))
+        .options(selectinload(JuzAssignment.user))
+        .order_by(JuzAssignment.repetition_index, JuzAssignment.juz_number)
+    )
+    return [_build_juz_read(j) for j in result.scalars().all()]

@@ -39,9 +39,32 @@ async def create_session(
     **kwargs,
 ) -> dict:
     data = {
+        "session_type": "wird",
         "title": "Session test",
-        "prayer_type": "Salatu alan-nabi",
+        "content_name": "La ilaha illa Llah",
         "target_count": target_count,
+        **kwargs,
+    }
+    resp = await client.post(
+        f"/api/v1/communities/{community_id}/sessions",
+        json=data,
+        headers=auth(token),
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+async def create_quran_session(
+    client: AsyncClient,
+    token: str,
+    community_id: str,
+    khatm_repetitions: int = 1,
+    **kwargs,
+) -> dict:
+    data = {
+        "session_type": "quran",
+        "title": kwargs.pop("title", "Khatm Coran"),
+        "khatm_repetitions": khatm_repetitions,
         **kwargs,
     }
     resp = await client.post(

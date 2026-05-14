@@ -51,7 +51,7 @@ async def test_concurrent_reserve_does_not_exceed_objectif(client):
 
     # La somme finale ne doit jamais dépasser l'objectif
     resp = await client.get(f"/api/v1/sessions/{sid}", headers=auth(tok_admin))
-    total = resp.json()["total_reserved"]
+    total = resp.json()["total_pledged"]
     assert total <= 1000, f"Sur-réservation détectée : {total} > 1000"
 
 
@@ -81,4 +81,4 @@ async def test_concurrent_reserve_exact_fill(client):
     assert r_a.status_code == 200 and r_b.status_code == 200
 
     resp = await client.get(f"/api/v1/sessions/{sid}", headers=auth(tok_admin))
-    assert resp.json()["total_reserved"] == 1000
+    assert resp.json()["total_pledged"] == 1000

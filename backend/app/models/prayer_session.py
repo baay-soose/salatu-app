@@ -16,6 +16,12 @@ class SessionStatus(str, enum.Enum):
     archived = "archived"
 
 
+class SessionType(str, enum.Enum):
+    QURAN = "quran"
+    DRUSS = "druss"
+    WIRD = "wird"
+
+
 class PrayerSession(Base):
     __tablename__ = "prayer_sessions"
     __table_args__ = (
@@ -28,15 +34,26 @@ class PrayerSession(Base):
         ForeignKey("communities.id", ondelete="CASCADE"), nullable=False
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
-    prayer_type: Mapped[str] = mapped_column(String(255), nullable=False)
-    target_count: Mapped[int] = mapped_column(nullable=False)
+
+    session_type: Mapped[SessionType] = mapped_column(
+        SAEnum(SessionType, values_callable=lambda e: [m.value for m in e]),
+        nullable=False,
+        default=SessionType.WIRD,
+    )
+
+    # Pour DRUSS/WIRD : nom du khassida ou texte du dhikr
+    content_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Pour DRUSS/WIRD : objectif total cumulé
+    target_count: Mapped[int | None] = mapped_column(nullable=True)
+    # Pour QURAN : nombre de khatm à compléter
+    khatm_repetitions: Mapped[int | None] = mapped_column(nullable=True)
+
     deadline: Mapped[datetime | None] = mapped_column(nullable=True)
     status: Mapped[SessionStatus] = mapped_column(
         SAEnum(SessionStatus, values_callable=lambda e: [m.value for m in e]),
         nullable=False,
         default=SessionStatus.active,
     )
-    # SET NULL : la session survit si le créateur est supprimé
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -50,6 +67,12 @@ class PrayerSession(Base):
     )
     contributions: Mapped[list[Contribution]] = relationship(
         "Contribution",
+        back_populates="session",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    juz_assignments: Mapped[list[JuzAssignment]] = relationship(
+        "JuzAssignment",
         back_populates="session",
         cascade="all, delete-orphan",
         passive_deletes=True,

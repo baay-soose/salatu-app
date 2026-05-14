@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 
 from app.core.deps import CurrentUser, DBSession
 from app.models.contribution import Contribution
-from app.models.prayer_session import PrayerSession, SessionStatus
+from app.models.prayer_session import PrayerSession, SessionStatus, SessionType
 from app.schemas.contribution import ContributionRead, ProgressUpdateRequest, ReserveRequest
 from app.services.communities import require_membership
 
@@ -33,6 +33,11 @@ async def _get_active_session(session_id: uuid.UUID, db: DBSession) -> PrayerSes
 @router.post("/sessions/{session_id}/reserve", response_model=ContributionRead)
 async def reserve(session_id: uuid.UUID, payload: ReserveRequest, db: DBSession, current_user: CurrentUser):
     session = await _get_active_session(session_id, db)
+    if session.session_type == SessionType.QURAN:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Pour une session Coran, utiliser POST /sessions/{id}/juz/reserve",
+        )
     await require_membership(session.community_id, current_user.id, db)
 
     total_reserved = await db.scalar(
@@ -88,6 +93,11 @@ async def update_progress(
     current_user: CurrentUser,
 ):
     session = await _get_active_session(session_id, db)
+    if session.session_type == SessionType.QURAN:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Pour une session Coran, utiliser POST /sessions/{id}/juz/complete",
+        )
     await require_membership(session.community_id, current_user.id, db)
 
     contrib = await db.scalar(
