@@ -18,7 +18,6 @@ interface Props {
   sessionId: string
   communityId: string
   sessionTitle: string
-  onDeleted: () => void
 }
 
 export function DeleteSessionDialog({
@@ -27,7 +26,6 @@ export function DeleteSessionDialog({
   sessionId,
   communityId,
   sessionTitle,
-  onDeleted,
 }: Props) {
   const [confirm, setConfirm] = useState('')
   const { mutateAsync, isPending } = useDeleteSession(sessionId, communityId)
@@ -35,7 +33,6 @@ export function DeleteSessionDialog({
   const handleDelete = async () => {
     await mutateAsync()
     onOpenChange(false)
-    onDeleted()
   }
 
   return (

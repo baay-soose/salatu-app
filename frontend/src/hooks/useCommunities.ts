@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { communitiesApi, extractErrorMessage } from '@/api/communities'
 import type { CreateCommunityRequest, JoinCommunityRequest, UpdateCommunityRequest } from '@/api/types'
@@ -53,9 +54,11 @@ export function useUpdateCommunity(communityId: string) {
 
 export function useDeleteCommunity() {
   const qc = useQueryClient()
+  const navigate = useNavigate()
   return useMutation({
     mutationFn: (id: string) => communitiesApi.delete(id),
     onSuccess: () => {
+      navigate('/')
       qc.invalidateQueries({ queryKey: ['communities'] })
     },
     onError: (err) => {

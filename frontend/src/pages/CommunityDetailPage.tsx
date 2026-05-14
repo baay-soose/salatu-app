@@ -247,7 +247,6 @@ export default function CommunityDetailPage() {
           onOpenChange={setDeleteOpen}
           communityId={community.id}
           communityName={community.name}
-          onDeleted={() => navigate('/')}
         />
       )}
 

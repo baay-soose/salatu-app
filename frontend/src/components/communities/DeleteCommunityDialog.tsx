@@ -17,7 +17,6 @@ interface Props {
   onOpenChange: (open: boolean) => void
   communityId: string
   communityName: string
-  onDeleted: () => void
 }
 
 export function DeleteCommunityDialog({
@@ -25,7 +24,6 @@ export function DeleteCommunityDialog({
   onOpenChange,
   communityId,
   communityName,
-  onDeleted,
 }: Props) {
   const [confirm, setConfirm] = useState('')
   const { mutateAsync, isPending } = useDeleteCommunity()
@@ -33,7 +31,6 @@ export function DeleteCommunityDialog({
   const handleDelete = async () => {
     await mutateAsync(communityId)
     onOpenChange(false)
-    onDeleted()
   }
 
   return (

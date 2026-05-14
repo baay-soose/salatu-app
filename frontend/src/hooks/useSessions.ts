@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { parseApiError, sessionsApi } from '@/api/sessions'
 import type { CreateSessionRequest, PrayerSessionDetail, UpdateSessionRequest } from '@/api/types'
@@ -87,9 +88,11 @@ export function useUpdateSession(sessionId: string, communityId: string) {
 
 export function useDeleteSession(sessionId: string, communityId: string) {
   const qc = useQueryClient()
+  const navigate = useNavigate()
   return useMutation({
     mutationFn: () => sessionsApi.delete(sessionId),
     onSuccess: () => {
+      navigate(`/communities/${communityId}`)
       qc.invalidateQueries({ queryKey: ['sessions', communityId] })
     },
     onError: (err) => {

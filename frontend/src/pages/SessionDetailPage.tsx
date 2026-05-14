@@ -311,7 +311,6 @@ export default function SessionDetailPage() {
           sessionId={sessionId ?? ''}
           communityId={session.community_id}
           sessionTitle={session.title}
-          onDeleted={() => navigate(`/communities/${session.community_id}`)}
         />
       )}
 
