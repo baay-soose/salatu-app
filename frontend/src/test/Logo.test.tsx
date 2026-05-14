@@ -13,11 +13,11 @@ describe('Logo', () => {
     expect(screen.queryByText('Niyya')).not.toBeInTheDocument()
   })
 
-  it('applique la taille via width/height du SVG', () => {
+  it('applique la taille via width/height sur l\'image', () => {
     render(<Logo size={80} />)
-    const svg = screen.getByRole('img', { name: /logo niyya/i })
-    expect(svg).toHaveAttribute('width', '80')
-    expect(svg).toHaveAttribute('height', '80')
+    const img = screen.getByRole('img', { name: /niyya/i })
+    expect(img).toHaveAttribute('width', '80')
+    expect(img).toHaveAttribute('height', '80')
   })
 
   it('applique une className personnalisée au conteneur', () => {
