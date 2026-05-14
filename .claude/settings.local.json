@@ -45,7 +45,10 @@
       "Bash(xargs cat)",
       "Bash(.venv\\\\Scripts\\\\python.exe -c \"from app.main import app; routes = [r.path for r in app.routes]; print\\('\\\\n'.join\\(r for r in routes if 'session' in r.lower\\(\\) or 'communit' in r.lower\\(\\)\\)\\)\")",
       "PowerShell(npm list *)",
-      "Bash(node scripts/generate-icons.js)"
+      "Bash(node scripts/generate-icons.js)",
+      "Bash(.venv\\\\Scripts\\\\python.exe -m pytest tests/ -x -q)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\ndiay\\\\Desktop\\\\salatu-app\\\\backend\\\\app\\\\models\" -File)",
+      "Bash(Select-Object Name)"
     ]
   }
 }
