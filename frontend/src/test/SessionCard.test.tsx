@@ -8,8 +8,10 @@ const BASE: PrayerSession = {
   id: 'sess-1',
   community_id: 'comm-1',
   title: 'Ramadan 2026',
-  prayer_type: 'Salatu alan-nabi',
+  session_type: 'wird',
+  content_name: 'Salatu alan-nabi',
   target_count: 10000,
+  khatm_repetitions: null,
   deadline: null,
   status: 'active',
   created_by: 'u1',
@@ -25,10 +27,14 @@ function renderCard(session: PrayerSession) {
 }
 
 describe('SessionCard', () => {
-  it('affiche le titre et le type de prière', () => {
+  it('affiche le titre', () => {
     renderCard(BASE)
     expect(screen.getByText('Ramadan 2026')).toBeInTheDocument()
-    expect(screen.getByText('Salatu alan-nabi')).toBeInTheDocument()
+  })
+
+  it('affiche le contenu (content_name) pour une session Wird', () => {
+    renderCard(BASE)
+    expect(screen.getByText(/Salatu alan-nabi/)).toBeInTheDocument()
   })
 
   it('affiche le badge "Active" pour une session active', () => {
@@ -47,7 +53,6 @@ describe('SessionCard', () => {
   })
 
   it('affiche la date limite si présente', () => {
-    // Use mid-month noon UTC to avoid timezone rollover to previous month
     renderCard({ ...BASE, deadline: '2026-12-15T12:00:00Z' })
     expect(screen.getByText(/déc\.? 2026/i)).toBeInTheDocument()
   })
@@ -56,5 +61,30 @@ describe('SessionCard', () => {
     renderCard(BASE)
     const link = screen.getByRole('link')
     expect(link).toHaveAttribute('href', '/sessions/sess-1')
+  })
+
+  it('affiche le label Coran et le nombre de juz pour une session Quran', () => {
+    const quran: PrayerSession = {
+      ...BASE,
+      session_type: 'quran',
+      content_name: null,
+      target_count: null,
+      khatm_repetitions: 3,
+    }
+    renderCard(quran)
+    expect(screen.getByText(/Coran/)).toBeInTheDocument()
+    expect(screen.getByText(/90 juz/)).toBeInTheDocument()
+  })
+
+  it('affiche le label Druss et le khassida pour une session Druss', () => {
+    const druss: PrayerSession = {
+      ...BASE,
+      session_type: 'druss',
+      content_name: 'Tuhfatu',
+      target_count: 500,
+    }
+    renderCard(druss)
+    expect(screen.getByText(/Druss/)).toBeInTheDocument()
+    expect(screen.getByText(/Tuhfatu/)).toBeInTheDocument()
   })
 })

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { ChevronLeft, Clock, Pencil, Sparkles, Target, Trash2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useCommunity } from '@/hooks/useCommunities'
 import { useCloseSession, usePledge, useSession, useUpdateProgress } from '@/hooks/useSessions'
+import { SESSION_TYPE_META } from '@/lib/sessionPresets'
 import { CollectiveProgressBar } from '@/components/sessions/CollectiveProgressBar'
 import { MyContributionCard } from '@/components/sessions/MyContributionCard'
 import { PledgeDialog } from '@/components/sessions/PledgeDialog'
@@ -60,7 +61,6 @@ function DetailSkeleton() {
 
 export default function SessionDetailPage() {
   const { sessionId } = useParams<{ sessionId: string }>()
-  const navigate = useNavigate()
   const { user } = useAuth()
   const [pledgeOpen, setPledgeOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
@@ -113,15 +113,22 @@ export default function SessionDetailPage() {
     )
   }
 
-  const myContribution = session.contributions.find((c) => c.user_id === user?.id)
   const isAdmin = community?.current_user_role === 'admin'
   const isActive = session.status === 'active'
+  const isQuran = session.session_type === 'quran'
+  const typeMeta = SESSION_TYPE_META[session.session_type]
+  const myContribution = session.my_contribution
   const isCelebrating = session.completion_percentage >= 100
 
+  // Stats selon le type
+  const targetCount = isQuran ? (session.juz_total ?? 0) : (session.target_count ?? 0)
+  const totalReserved = isQuran ? (session.juz_reserved ?? 0) : (session.total_pledged ?? 0)
+  const totalCompleted = isQuran ? (session.juz_completed ?? 0) : (session.total_completed ?? 0)
+
   const available =
-    session.target_count -
-    session.total_reserved +
-    (myContribution?.reserved_count ?? 0)
+    !isQuran
+      ? (session.target_count ?? 0) - (session.total_pledged ?? 0) + (myContribution?.reserved_count ?? 0)
+      : 0
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 space-y-6">
@@ -139,7 +146,10 @@ export default function SessionDetailPage() {
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge className={STATUS_CLASS[session.status]}>{STATUS_LABEL[session.status]}</Badge>
-            <span className="text-sm text-muted-foreground">{session.prayer_type}</span>
+            <span className="text-sm text-muted-foreground">
+              {typeMeta.emoji} {typeMeta.label}
+              {session.content_name && ` · ${session.content_name}`}
+            </span>
           </div>
           <h1 className="text-2xl font-semibold leading-tight">{session.title}</h1>
           {session.deadline && (
@@ -173,11 +183,7 @@ export default function SessionDetailPage() {
               Supprimer
             </Button>
             {isActive && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCloseOpen(true)}
-              >
+              <Button variant="outline" size="sm" onClick={() => setCloseOpen(true)}>
                 Clôturer
               </Button>
             )}
@@ -206,31 +212,40 @@ export default function SessionDetailPage() {
           <CardTitle className="flex items-center gap-2 text-base">
             <Target className="h-5 w-5 text-primary" />
             Progression collective
-            <span className="ml-auto text-sm font-normal text-muted-foreground">
-              objectif {session.target_count.toLocaleString()}
-            </span>
+            {!isQuran && session.target_count != null && (
+              <span className="ml-auto text-sm font-normal text-muted-foreground">
+                objectif {session.target_count.toLocaleString()}
+              </span>
+            )}
+            {isQuran && session.juz_total != null && (
+              <span className="ml-auto text-sm font-normal text-muted-foreground">
+                {session.juz_total} juz
+              </span>
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <CollectiveProgressBar
-            targetCount={session.target_count}
-            totalReserved={session.total_reserved}
-            totalCompleted={session.total_completed}
+            targetCount={targetCount}
+            totalReserved={totalReserved}
+            totalCompleted={totalCompleted}
             completionPercentage={session.completion_percentage}
           />
         </CardContent>
       </Card>
 
-      {/* My contribution */}
-      <MyContributionCard
-        myContribution={myContribution}
-        sessionStatus={session.status}
-        onPledge={() => setPledgeOpen(true)}
-        onUpdateProgress={() => setProgressOpen(true)}
-      />
+      {/* My contribution — DRUSS/WIRD only */}
+      {!isQuran && (
+        <MyContributionCard
+          myContribution={myContribution ?? undefined}
+          sessionStatus={session.status}
+          onPledge={() => setPledgeOpen(true)}
+          onUpdateProgress={() => setProgressOpen(true)}
+        />
+      )}
 
-      {/* Contributors list */}
-      {session.contributions.length > 0 && (
+      {/* Contributors list — DRUSS/WIRD */}
+      {!isQuran && session.contributions.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">
@@ -263,20 +278,31 @@ export default function SessionDetailPage() {
         </Card>
       )}
 
-      {/* Pledge dialog */}
-      <PledgeDialog
-        open={pledgeOpen}
-        onOpenChange={setPledgeOpen}
-        available={available}
-        currentPledge={myContribution?.reserved_count}
-        isPending={isPledging}
-        onSubmit={async (count) => {
-          await pledge(count)
-        }}
-      />
+      {/* QURAN placeholder — Session 12 */}
+      {isQuran && (
+        <Card className="border-dashed">
+          <CardContent className="py-10 text-center text-sm text-muted-foreground">
+            La grille des juz sera disponible dans la prochaine session.
+          </CardContent>
+        </Card>
+      )}
 
-      {/* Progress dialog */}
-      {myContribution && (
+      {/* Pledge dialog — DRUSS/WIRD */}
+      {!isQuran && (
+        <PledgeDialog
+          open={pledgeOpen}
+          onOpenChange={setPledgeOpen}
+          available={available}
+          currentPledge={myContribution?.reserved_count}
+          isPending={isPledging}
+          onSubmit={async (count) => {
+            await pledge(count)
+          }}
+        />
+      )}
+
+      {/* Progress dialog — DRUSS/WIRD */}
+      {!isQuran && myContribution && (
         <ProgressDialog
           open={progressOpen}
           onOpenChange={setProgressOpen}
@@ -297,9 +323,10 @@ export default function SessionDetailPage() {
           sessionId={sessionId ?? ''}
           communityId={session.community_id}
           currentTitle={session.title}
-          currentPrayerType={session.prayer_type}
+          currentContentName={session.content_name}
           currentTargetCount={session.target_count}
           currentDeadline={session.deadline}
+          showTargetCount={!isQuran}
         />
       )}
 

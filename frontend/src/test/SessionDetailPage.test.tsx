@@ -26,20 +26,35 @@ vi.mock('@/hooks/useSessions', () => ({
 const MOCK_SESSION: PrayerSessionDetail = {
   id: 'sess-1',
   community_id: 'comm-1',
+  session_type: 'wird',
   title: 'Ramadan 2026',
-  prayer_type: 'Salatu alan-nabi',
+  content_name: 'Salatu alan-nabi',
   target_count: 10000,
+  khatm_repetitions: null,
   deadline: null,
   status: 'active',
   created_by: 'u1',
   created_at: new Date().toISOString(),
-  total_reserved: 6000,
+  total_pledged: 6000,
   total_completed: 3200,
   completion_percentage: 32,
   contributions: [
     { user_id: 'u1', full_name: 'Admin', reserved_count: 3000, completed_count: 1500 },
     { user_id: 'u2', full_name: 'Membre', reserved_count: 3000, completed_count: 1700 },
   ],
+  juz_total: null,
+  juz_reserved: null,
+  juz_completed: null,
+  juz_assignments: [],
+  my_contribution: {
+    id: 'c1',
+    session_id: 'sess-1',
+    user_id: 'u1',
+    reserved_count: 3000,
+    completed_count: 1500,
+    updated_at: new Date().toISOString(),
+  },
+  my_juz_count: null,
 }
 
 function renderPage(sessionId = 'sess-1') {
@@ -66,7 +81,6 @@ describe('SessionDetailPage', () => {
     } as never)
 
     renderPage()
-    // The skeleton renders divs, not textual content
     expect(screen.queryByText('Ramadan 2026')).not.toBeInTheDocument()
   })
 
@@ -94,7 +108,7 @@ describe('SessionDetailPage', () => {
 
     renderPage()
     expect(screen.getByText('Ramadan 2026')).toBeInTheDocument()
-    expect(screen.getByText('Salatu alan-nabi')).toBeInTheDocument()
+    expect(screen.getByText(/Salatu alan-nabi/)).toBeInTheDocument()
     expect(screen.getByText(/progression collective/i)).toBeInTheDocument()
   })
 
@@ -149,5 +163,42 @@ describe('SessionDetailPage', () => {
 
     renderPage()
     expect(screen.queryByRole('button', { name: /clôturer/i })).not.toBeInTheDocument()
+  })
+
+  it('affiche le type Wird dans le header', async () => {
+    const { useSession } = await import('@/hooks/useSessions')
+    vi.mocked(useSession).mockReturnValue({
+      data: MOCK_SESSION,
+      isLoading: false,
+      isError: false,
+      error: null,
+    } as never)
+
+    renderPage()
+    expect(screen.getByText(/Wird/)).toBeInTheDocument()
+  })
+
+  it('affiche le placeholder juz pour une session Quran', async () => {
+    const { useSession } = await import('@/hooks/useSessions')
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        ...MOCK_SESSION,
+        session_type: 'quran',
+        content_name: null,
+        target_count: null,
+        khatm_repetitions: 1,
+        juz_total: 30,
+        juz_reserved: 0,
+        juz_completed: 0,
+        contributions: [],
+        my_contribution: null,
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+    } as never)
+
+    renderPage()
+    expect(screen.getByText(/grille des juz/i)).toBeInTheDocument()
   })
 })

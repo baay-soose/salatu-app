@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { parseApiError, sessionsApi } from '@/api/sessions'
-import type { CreateSessionRequest, PrayerSessionDetail, UpdateSessionRequest } from '@/api/types'
+import type { PrayerSessionCreate, PrayerSessionDetail, UpdateSessionRequest } from '@/api/types'
 
 export function getRefetchInterval(data: PrayerSessionDetail | undefined): number | false {
   return data?.status === 'active' ? 5000 : false
@@ -32,7 +32,7 @@ export function useSession(sessionId: string) {
 export function useCreateSession(communityId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: CreateSessionRequest) => sessionsApi.create(communityId, data),
+    mutationFn: (data: PrayerSessionCreate) => sessionsApi.create(communityId, data),
     onSuccess: (session) => {
       qc.invalidateQueries({ queryKey: ['sessions', communityId] })
       toast.success(`Session « ${session.title} » créée`)

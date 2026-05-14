@@ -32,17 +32,56 @@ export interface CommunityDetail extends Community {
 }
 
 export type SessionStatus = 'active' | 'complete' | 'archived'
+export type SessionType = 'quran' | 'druss' | 'wird'
 
+// Payloads de création (discriminés par session_type)
+export interface QuranSessionCreate {
+  session_type: 'quran'
+  title: string
+  khatm_repetitions: number
+  deadline?: string | null
+}
+
+export interface DrussSessionCreate {
+  session_type: 'druss'
+  title: string
+  content_name: string
+  target_count: number
+  deadline?: string | null
+}
+
+export interface WirdSessionCreate {
+  session_type: 'wird'
+  title: string
+  content_name: string
+  target_count: number
+  deadline?: string | null
+}
+
+export type PrayerSessionCreate = QuranSessionCreate | DrussSessionCreate | WirdSessionCreate
+
+// Lecture — liste
 export interface PrayerSession {
   id: string
   community_id: string
+  session_type: SessionType
   title: string
-  prayer_type: string
-  target_count: number
-  deadline: string | null
   status: SessionStatus
+  deadline: string | null
   created_by: string | null
   created_at: string
+  khatm_repetitions: number | null
+  content_name: string | null
+  target_count: number | null
+}
+
+export interface ContributionRead {
+  id: string
+  session_id: string
+  user_id: string
+  reserved_count: number
+  completed_count: number
+  updated_at: string
 }
 
 export interface ContributionSummary {
@@ -52,11 +91,32 @@ export interface ContributionSummary {
   completed_count: number
 }
 
+export interface JuzAssignmentRead {
+  id: string
+  juz_number: number
+  repetition_index: number
+  user_id: string | null
+  user_full_name: string | null
+  completed: boolean
+  reserved_at: string | null
+  completed_at: string | null
+}
+
+// Lecture — détail
 export interface PrayerSessionDetail extends PrayerSession {
-  total_reserved: number
-  total_completed: number
+  // Stats DRUSS/WIRD
+  total_pledged: number | null
+  total_completed: number | null
   completion_percentage: number
   contributions: ContributionSummary[]
+  // Stats QURAN
+  juz_total: number | null
+  juz_reserved: number | null
+  juz_completed: number | null
+  juz_assignments: JuzAssignmentRead[]
+  // Propre au membre connecté
+  my_contribution: ContributionRead | null
+  my_juz_count: number | null
 }
 
 // Auth
@@ -95,13 +155,6 @@ export interface ProgressRequest {
   completed_count: number
 }
 
-export interface CreateSessionRequest {
-  title: string
-  prayer_type: string
-  target_count: number
-  deadline?: string
-}
-
 export interface UpdateCommunityRequest {
   name?: string
   description?: string
@@ -109,7 +162,7 @@ export interface UpdateCommunityRequest {
 
 export interface UpdateSessionRequest {
   title?: string
-  prayer_type?: string
+  content_name?: string
   target_count?: number
   deadline?: string | null
 }

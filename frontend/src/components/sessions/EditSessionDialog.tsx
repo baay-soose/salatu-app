@@ -18,11 +18,12 @@ import { Input } from '@/components/ui/input'
 
 const schema = z.object({
   title: z.string().min(3, 'Titre requis (3 caractères minimum)').max(255),
-  prayer_type: z.string().min(2, 'Type de prière requis'),
+  content_name: z.string().min(2, 'Requis').optional(),
   target_count: z
     .number({ invalid_type_error: 'Objectif requis' })
     .int('Nombre entier requis')
-    .min(1, 'Objectif minimum : 1'),
+    .min(1, 'Objectif minimum : 1')
+    .optional(),
   deadline: z.string().optional(),
 })
 
@@ -34,9 +35,10 @@ interface Props {
   sessionId: string
   communityId: string
   currentTitle: string
-  currentPrayerType: string
-  currentTargetCount: number
+  currentContentName?: string | null
+  currentTargetCount?: number | null
   currentDeadline?: string | null
+  showTargetCount?: boolean
 }
 
 export function EditSessionDialog({
@@ -45,9 +47,10 @@ export function EditSessionDialog({
   sessionId,
   communityId,
   currentTitle,
-  currentPrayerType,
+  currentContentName,
   currentTargetCount,
   currentDeadline,
+  showTargetCount = true,
 }: Props) {
   const { mutateAsync, isPending } = useUpdateSession(sessionId, communityId)
 
@@ -55,8 +58,8 @@ export function EditSessionDialog({
     resolver: zodResolver(schema),
     defaultValues: {
       title: currentTitle,
-      prayer_type: currentPrayerType,
-      target_count: currentTargetCount,
+      content_name: currentContentName ?? '',
+      target_count: currentTargetCount ?? undefined,
       deadline: currentDeadline ? new Date(currentDeadline).toISOString().slice(0, 16) : '',
     },
   })
@@ -65,17 +68,17 @@ export function EditSessionDialog({
     if (open) {
       form.reset({
         title: currentTitle,
-        prayer_type: currentPrayerType,
-        target_count: currentTargetCount,
+        content_name: currentContentName ?? '',
+        target_count: currentTargetCount ?? undefined,
         deadline: currentDeadline ? new Date(currentDeadline).toISOString().slice(0, 16) : '',
       })
     }
-  }, [open, form, currentTitle, currentPrayerType, currentTargetCount, currentDeadline])
+  }, [open, form, currentTitle, currentContentName, currentTargetCount, currentDeadline])
 
   const handleSubmit = async (values: FormValues) => {
     await mutateAsync({
       title: values.title,
-      prayer_type: values.prayer_type,
+      content_name: values.content_name || undefined,
       target_count: values.target_count,
       deadline: values.deadline || null,
     })
@@ -111,38 +114,46 @@ export function EditSessionDialog({
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="prayer_type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Type de prière</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {currentContentName != null && (
+              <FormField
+                control={form.control}
+                name="content_name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nom du contenu</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
-            <FormField
-              control={form.control}
-              name="target_count"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Objectif (nombre de récitations)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={1}
-                      {...field}
-                      onChange={(e) => field.onChange(e.target.valueAsNumber)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {showTargetCount && (
+              <FormField
+                control={form.control}
+                name="target_count"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Objectif (nombre de récitations)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={1}
+                        {...field}
+                        value={field.value ?? ''}
+                        onChange={(e) => {
+                          const v = e.target.valueAsNumber
+                          field.onChange(isNaN(v) ? undefined : v)
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}

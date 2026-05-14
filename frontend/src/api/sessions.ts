@@ -1,17 +1,13 @@
 import type {
+  ContributionRead,
   ContributionSummary,
-  CreateSessionRequest,
   PrayerSession,
+  PrayerSessionCreate,
   PrayerSessionDetail,
   UpdateSessionRequest,
 } from './types'
 import { apiClient } from './client'
 export { parseApiError } from './errors'
-
-interface ContributionRead {
-  reserved_count: number
-  completed_count: number
-}
 
 export const sessionsApi = {
   list: (communityId: string): Promise<PrayerSession[]> =>
@@ -20,7 +16,7 @@ export const sessionsApi = {
   get: (sessionId: string): Promise<PrayerSessionDetail> =>
     apiClient.get(`/sessions/${sessionId}`).then((r) => r.data),
 
-  create: (communityId: string, data: CreateSessionRequest): Promise<PrayerSession> =>
+  create: (communityId: string, data: PrayerSessionCreate): Promise<PrayerSession> =>
     apiClient.post(`/communities/${communityId}/sessions`, data).then((r) => r.data),
 
   update: (sessionId: string, data: UpdateSessionRequest): Promise<PrayerSession> =>
