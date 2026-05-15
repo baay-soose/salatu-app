@@ -3,6 +3,8 @@ interface Props {
   totalReserved: number
   totalCompleted: number
   completionPercentage: number
+  completeLabel?: string
+  pledgedLabel?: string
 }
 
 export function CollectiveProgressBar({
@@ -10,6 +12,8 @@ export function CollectiveProgressBar({
   totalReserved,
   totalCompleted,
   completionPercentage,
+  completeLabel = 'complétées',
+  pledgedLabel = 'promises',
 }: Props) {
   const reservedPct = Math.min(100, Math.round((totalReserved / targetCount) * 100))
   const completedPct = Math.min(100, completionPercentage)
@@ -41,11 +45,14 @@ export function CollectiveProgressBar({
           <span className="font-semibold text-foreground">{totalCompleted.toLocaleString()}</span>
           {' / '}
           <span>{targetCount.toLocaleString()}</span>
-          {' complétées'}
+          {' '}
+          {completeLabel}
         </span>
         <span className="text-muted-foreground">
           <span className="font-medium text-primary">{totalReserved.toLocaleString()}</span>
-          {' promises · '}
+          {' '}
+          {pledgedLabel}
+          {' · '}
           <span className="font-semibold">{completedPct}%</span>
         </span>
       </div>

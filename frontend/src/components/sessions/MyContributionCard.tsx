@@ -1,10 +1,15 @@
 import { Check, Edit, Heart, Plus } from 'lucide-react'
-import type { ContributionSummary, SessionStatus } from '@/api/types'
+import type { SessionStatus } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
+interface ContributionData {
+  reserved_count: number
+  completed_count: number
+}
+
 interface Props {
-  myContribution: ContributionSummary | undefined
+  myContribution: ContributionData | undefined
   sessionStatus: SessionStatus
   onPledge: () => void
   onUpdateProgress: () => void

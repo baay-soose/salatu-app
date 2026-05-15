@@ -21,6 +21,7 @@ interface Props {
   available: number
   currentPledge?: number
   isPending: boolean
+  unitPlural?: string
   onSubmit: (count: number) => Promise<void>
 }
 
@@ -40,6 +41,7 @@ export function PledgeDialog({
   available,
   currentPledge,
   isPending,
+  unitPlural = 'récitations',
   onSubmit,
 }: Props) {
   const schema = buildSchema(available)
@@ -83,7 +85,7 @@ export function PledgeDialog({
               name="count"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nombre de récitations à prendre en charge</FormLabel>
+                  <FormLabel>Nombre de {unitPlural} à prendre en charge</FormLabel>
                   <FormControl>
                     <Input
                       type="number"

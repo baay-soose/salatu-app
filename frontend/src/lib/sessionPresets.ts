@@ -30,3 +30,48 @@ export const SESSION_TYPE_META = {
     emoji: '🕊️',
   },
 } as const satisfies Record<string, { label: string; description: string; emoji: string }>
+
+export function getArabicForDhikr(contentName: string | null): string | null {
+  if (!contentName) return null
+  const preset = DHIKR_PRESETS.find((p) => p.value === contentName)
+  return preset?.arabic ?? null
+}
+
+export type SessionVocab = {
+  unitSingular: string
+  unitPlural: string
+  actionPledge: string
+  actionComplete: string
+  actionLabel: string
+  pledgeLabel: string
+  completeLabel: string
+  myContributionTitle: string
+  goalLabel: string
+}
+
+export function getSessionVocabulary(type: 'druss' | 'wird'): SessionVocab {
+  if (type === 'druss') {
+    return {
+      unitSingular: 'lecture',
+      unitPlural: 'lectures',
+      actionPledge: "M'engager",
+      actionComplete: 'Déclarer',
+      actionLabel: 'lectures',
+      pledgeLabel: 'engagées',
+      completeLabel: 'lues',
+      myContributionTitle: 'Mon engagement',
+      goalLabel: 'Objectif communautaire',
+    }
+  }
+  return {
+    unitSingular: 'récitation',
+    unitPlural: 'récitations',
+    actionPledge: "M'engager",
+    actionComplete: 'Déclarer',
+    actionLabel: 'récitations',
+    pledgeLabel: 'engagées',
+    completeLabel: 'récitées',
+    myContributionTitle: 'Mon engagement',
+    goalLabel: 'Objectif communautaire',
+  }
+}

@@ -21,6 +21,8 @@ interface Props {
   pledged: number
   currentCompleted: number
   isPending: boolean
+  unitPlural?: string
+  completeLabel?: string
   onSubmit: (completedCount: number) => Promise<void>
 }
 
@@ -42,6 +44,8 @@ export function ProgressDialog({
   pledged,
   currentCompleted,
   isPending,
+  unitPlural = 'récitations',
+  completeLabel = 'complété',
   onSubmit,
 }: Props) {
   const schema = buildSchema(pledged)
@@ -74,7 +78,7 @@ export function ProgressDialog({
             Déclarer ma progression
           </DialogTitle>
           <DialogDescription>
-            Votre engagement : <strong>{pledged.toLocaleString()}</strong> récitations.
+            Votre engagement : <strong>{pledged.toLocaleString()}</strong> {unitPlural}.
           </DialogDescription>
         </DialogHeader>
 
@@ -103,7 +107,7 @@ export function ProgressDialog({
               name="completed_count"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nombre complété</FormLabel>
+                  <FormLabel>Nombre {completeLabel}</FormLabel>
                   <FormControl>
                     <Input
                       type="number"

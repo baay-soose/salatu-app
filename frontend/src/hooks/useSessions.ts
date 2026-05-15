@@ -63,7 +63,7 @@ export function useUpdateProgress(sessionId: string) {
     mutationFn: (completedCount: number) => sessionsApi.updateProgress(sessionId, completedCount),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['session', sessionId] })
-      toast.success('Progression mise à jour')
+      toast.success("Qu'Allah accepte")
     },
     onError: (err) => {
       toast.error(parseApiError(err, 'Impossible de mettre à jour la progression'))
