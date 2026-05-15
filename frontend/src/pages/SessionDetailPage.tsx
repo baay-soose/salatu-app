@@ -11,6 +11,7 @@ import { PledgeDialog } from '@/components/sessions/PledgeDialog'
 import { ProgressDialog } from '@/components/sessions/ProgressDialog'
 import { EditSessionDialog } from '@/components/sessions/EditSessionDialog'
 import { DeleteSessionDialog } from '@/components/sessions/DeleteSessionDialog'
+import { QuranSessionView } from '@/components/sessions/quran/QuranSessionView'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -278,14 +279,8 @@ export default function SessionDetailPage() {
         </Card>
       )}
 
-      {/* QURAN placeholder — Session 12 */}
-      {isQuran && (
-        <Card className="border-dashed">
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            La grille des juz sera disponible dans la prochaine session.
-          </CardContent>
-        </Card>
-      )}
+      {/* QURAN grid */}
+      {isQuran && <QuranSessionView session={session} />}
 
       {/* Pledge dialog — DRUSS/WIRD */}
       {!isQuran && (

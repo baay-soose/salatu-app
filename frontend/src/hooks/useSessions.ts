@@ -115,3 +115,45 @@ export function useCloseSession(sessionId: string, communityId: string) {
     },
   })
 }
+
+export function useReserveJuz(sessionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (juzIds: string[]) => sessionsApi.reserveJuz(sessionId, juzIds),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] })
+      toast.success('Juz réservés')
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Impossible de réserver ces juz'))
+    },
+  })
+}
+
+export function useReleaseJuz(sessionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (juzIds: string[]) => sessionsApi.releaseJuz(sessionId, juzIds),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] })
+      toast.success('Juz libérés')
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Impossible de libérer ces juz'))
+    },
+  })
+}
+
+export function useCompleteJuz(sessionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (juzIds: string[]) => sessionsApi.completeJuz(sessionId, juzIds),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] })
+      toast.success('Juz complétés !')
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Impossible de marquer ces juz'))
+    },
+  })
+}

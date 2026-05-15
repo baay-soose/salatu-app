@@ -1,0 +1,112 @@
+import { useState } from 'react'
+import { useAuth } from '@/hooks/useAuth'
+import { useCompleteJuz, useReleaseJuz, useReserveJuz } from '@/hooks/useSessions'
+import type { PrayerSessionDetail } from '@/api/types'
+import { JuzGrid } from './JuzGrid'
+import { JuzLegend } from './JuzLegend'
+import { KhatmProgressBadge } from './KhatmProgressBadge'
+import { QuranStatsBlock } from './QuranStatsBlock'
+import { ReservationBar } from './ReservationBar'
+
+interface QuranSessionViewProps {
+  session: PrayerSessionDetail
+}
+
+export function QuranSessionView({ session }: QuranSessionViewProps) {
+  const { user } = useAuth()
+  const [selectedKhatm, setSelectedKhatm] = useState(1)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+
+  const { mutateAsync: reserveJuz, isPending: isReserving } = useReserveJuz(session.id)
+  const { mutateAsync: releaseJuz } = useReleaseJuz(session.id)
+  const { mutateAsync: completeJuz } = useCompleteJuz(session.id)
+
+  const isActive = session.status === 'active'
+  const khatmRepetitions = session.khatm_repetitions ?? 1
+
+  const byKhatm = new Map<number, typeof session.juz_assignments>()
+  for (const a of session.juz_assignments) {
+    if (!byKhatm.has(a.repetition_index)) byKhatm.set(a.repetition_index, [])
+    byKhatm.get(a.repetition_index)!.push(a)
+  }
+
+  const currentAssignments = byKhatm.get(selectedKhatm) ?? []
+
+  function handleFreeClick(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  async function handleMineClick(id: string, completed: boolean) {
+    if (!isActive) return
+    if (completed) await releaseJuz([id])
+    else await completeJuz([id])
+  }
+
+  async function handleReserve() {
+    await reserveJuz(Array.from(selectedIds))
+    setSelectedIds(new Set())
+  }
+
+  function handleTabChange(khatm: number) {
+    setSelectedKhatm(khatm)
+    setSelectedIds(new Set())
+  }
+
+  return (
+    <div className="space-y-5 pb-20">
+      <QuranStatsBlock
+        juzTotal={session.juz_total ?? 0}
+        juzReserved={session.juz_reserved ?? 0}
+        juzCompleted={session.juz_completed ?? 0}
+        khatmRepetitions={khatmRepetitions}
+      />
+
+      {khatmRepetitions > 1 && (
+        <div className="flex flex-wrap gap-1.5">
+          {Array.from({ length: khatmRepetitions }, (_, i) => i + 1).map((k) => {
+            const kAssignments = byKhatm.get(k) ?? []
+            const completed = kAssignments.filter((a) => a.completed).length
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => handleTabChange(k)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  selectedKhatm === k
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-muted-foreground hover:bg-muted/70'
+                }`}
+              >
+                Khatm {k}{' '}
+                <KhatmProgressBadge completed={completed} total={kAssignments.length} />
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      <JuzLegend />
+
+      <JuzGrid
+        assignments={currentAssignments}
+        currentUserId={user?.id ?? ''}
+        selectedIds={selectedIds}
+        isActive={isActive}
+        onFreeClick={handleFreeClick}
+        onMineClick={handleMineClick}
+      />
+
+      <ReservationBar
+        count={selectedIds.size}
+        isPending={isReserving}
+        onConfirm={handleReserve}
+        onCancel={() => setSelectedIds(new Set())}
+      />
+    </div>
+  )
+}

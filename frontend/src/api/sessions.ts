@@ -1,6 +1,7 @@
 import type {
   ContributionRead,
   ContributionSummary,
+  JuzAssignmentRead,
   PrayerSession,
   PrayerSessionCreate,
   PrayerSessionDetail,
@@ -35,6 +36,15 @@ export const sessionsApi = {
     apiClient
       .patch(`/sessions/${sessionId}/progress`, { completed_count: completedCount })
       .then((r) => r.data),
+
+  reserveJuz: (sessionId: string, juzIds: string[]): Promise<JuzAssignmentRead[]> =>
+    apiClient.post(`/sessions/${sessionId}/juz/reserve`, { juz_ids: juzIds }).then((r) => r.data),
+
+  releaseJuz: (sessionId: string, juzIds: string[]): Promise<void> =>
+    apiClient.post(`/sessions/${sessionId}/juz/release`, { juz_ids: juzIds }).then((r) => r.data),
+
+  completeJuz: (sessionId: string, juzIds: string[]): Promise<JuzAssignmentRead[]> =>
+    apiClient.post(`/sessions/${sessionId}/juz/complete`, { juz_ids: juzIds }).then((r) => r.data),
 }
 
 export type { ContributionRead, ContributionSummary }

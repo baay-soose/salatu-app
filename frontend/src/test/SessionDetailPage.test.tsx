@@ -21,6 +21,9 @@ vi.mock('@/hooks/useSessions', () => ({
   useCloseSession: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useUpdateSession: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useDeleteSession: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useReserveJuz: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useReleaseJuz: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useCompleteJuz: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
 }))
 
 const MOCK_SESSION: PrayerSessionDetail = {
@@ -178,7 +181,7 @@ describe('SessionDetailPage', () => {
     expect(screen.getByText(/Wird/)).toBeInTheDocument()
   })
 
-  it('affiche le placeholder juz pour une session Quran', async () => {
+  it('affiche la vue Quran (stats block) pour une session Quran', async () => {
     const { useSession } = await import('@/hooks/useSessions')
     vi.mocked(useSession).mockReturnValue({
       data: {
@@ -199,6 +202,7 @@ describe('SessionDetailPage', () => {
     } as never)
 
     renderPage()
-    expect(screen.getByText(/grille des juz/i)).toBeInTheDocument()
+    expect(screen.getByText('complétés')).toBeInTheDocument()
+    expect(screen.getByText('réservés')).toBeInTheDocument()
   })
 })
