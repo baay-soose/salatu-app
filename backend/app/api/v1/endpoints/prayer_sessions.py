@@ -367,19 +367,11 @@ async def release_juz(
             detail="Vous ne pouvez libérer que vos propres juz",
         )
 
-    already_completed = [j for j in juz_list if j.completed]
-    if already_completed:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "message": "Des juz déjà complétés ne peuvent pas être libérés",
-                "juz_ids": [str(j.id) for j in already_completed],
-            },
-        )
-
     for j in juz_list:
         j.user_id = None
         j.reserved_at = None
+        j.completed = False
+        j.completed_at = None
 
     await db.commit()
 

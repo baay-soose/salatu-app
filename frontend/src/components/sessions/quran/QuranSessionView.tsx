@@ -93,14 +93,6 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
         khatmRepetitions={khatmRepetitions}
       />
 
-      <CountTrigger
-        icon={Users}
-        label="Participants"
-        count={uniqueParticipantCount}
-        description={`${uniqueParticipantCount} ${uniqueParticipantCount > 1 ? 'participants' : 'participant'}`}
-        onClick={() => setParticipantsOpen(true)}
-      />
-
       {khatmRepetitions > 1 && (
         <div className="flex flex-wrap gap-1.5">
           {Array.from({ length: khatmRepetitions }, (_, i) => i + 1).map((k) => {
@@ -136,6 +128,14 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
         onMineClick={handleMineClick}
         onUncomplete={handleUncomplete}
         onRelease={handleRelease}
+      />
+
+      <CountTrigger
+        icon={Users}
+        label="Participants"
+        count={uniqueParticipantCount}
+        description={`${uniqueParticipantCount} ${uniqueParticipantCount > 1 ? 'participants' : 'participant'}`}
+        onClick={() => setParticipantsOpen(true)}
       />
 
       <ReservationBar

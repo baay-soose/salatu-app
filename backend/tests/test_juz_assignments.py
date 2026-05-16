@@ -213,8 +213,8 @@ async def test_release_other_user_juz_forbidden(client):
 
 
 @pytest.mark.asyncio
-async def test_release_completed_juz_blocked(client):
-    """Un juz complété ne peut pas être libéré."""
+async def test_release_completed_juz_resets_completion(client):
+    """Libérer un juz complété le remet à zéro (completed=False, user_id=None)."""
     tok = await register_and_login(client, "q_relc@t.com")
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"])
@@ -238,7 +238,10 @@ async def test_release_completed_juz_blocked(client):
         json={"juz_ids": [juz_id]},
         headers=auth(tok),
     )
-    assert resp.status_code == 400
+    assert resp.status_code == 200
+    released = resp.json()
+    assert released[0]["user_id"] is None
+    assert released[0]["completed"] is False
 
 
 # ---------------------------------------------------------------------------
