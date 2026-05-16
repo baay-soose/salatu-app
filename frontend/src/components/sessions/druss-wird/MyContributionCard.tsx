@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PledgeDialog } from '@/components/sessions/PledgeDialog'
 import { ProgressDialog } from '@/components/sessions/ProgressDialog'
+import { ContinueContributingDialog } from './ContinueContributingDialog'
 
 interface MyContributionCardProps {
   session: PrayerSessionDetail
@@ -16,6 +17,7 @@ interface MyContributionCardProps {
 export function MyContributionCard({ session, vocab }: MyContributionCardProps) {
   const [pledgeOpen, setPledgeOpen] = useState(false)
   const [progressOpen, setProgressOpen] = useState(false)
+  const [continueOpen, setContinueOpen] = useState(false)
 
   const { mutateAsync: pledge, isPending: isPledging } = usePledge(session.id)
   const { mutateAsync: updateProgress, isPending: isUpdating } = useUpdateProgress(session.id)
@@ -67,33 +69,57 @@ export function MyContributionCard({ session, vocab }: MyContributionCardProps) 
   const { reserved_count, completed_count } = myContribution
   const isComplete = completed_count >= reserved_count && reserved_count > 0
   const progressPct = reserved_count > 0 ? Math.round((completed_count / reserved_count) * 100) : 0
+  const communityHasRoom = (session.target_count ?? 0) - (session.total_pledged ?? 0) > 0
 
   if (isComplete) {
     return (
-      <Card className="border-emerald-200 bg-emerald-50">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-sm font-medium text-emerald-700">
-            <Check className="h-4 w-4" />
-            Engagement complet !
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div
-            className="h-2 w-full overflow-hidden rounded-full bg-emerald-200"
-            role="progressbar"
-            aria-valuenow={100}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="100% complété"
-          >
-            <div className="h-full rounded-full bg-emerald-500" style={{ width: '100%' }} />
-          </div>
-          <p className="text-sm font-medium text-emerald-700">
-            {completed_count.toLocaleString()} / {reserved_count.toLocaleString()}{' '}
-            {vocab.completeLabel}
-          </p>
-        </CardContent>
-      </Card>
+      <>
+        <Card className="border-emerald-200 bg-emerald-50">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium text-emerald-700">
+              <Check className="h-4 w-4" />
+              Engagement complet !
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div
+              className="h-2 w-full overflow-hidden rounded-full bg-emerald-200"
+              role="progressbar"
+              aria-valuenow={100}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="100% complété"
+            >
+              <div className="h-full rounded-full bg-emerald-500" style={{ width: '100%' }} />
+            </div>
+            <p className="text-sm font-medium text-emerald-700">
+              {completed_count.toLocaleString()} / {reserved_count.toLocaleString()}{' '}
+              {vocab.completeLabel}
+            </p>
+            <div className="rounded-lg border border-emerald-200 bg-emerald-100 p-3 text-center">
+              <p className="text-sm font-medium text-emerald-900">
+                Mashallah, vous avez complété votre engagement
+              </p>
+            </div>
+            {isActive && (
+              <Button
+                onClick={() => setContinueOpen(true)}
+                className="w-full"
+                disabled={!communityHasRoom}
+                title={!communityHasRoom ? "L'objectif communautaire est atteint" : undefined}
+              >
+                Continuer à contribuer
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+        <ContinueContributingDialog
+          open={continueOpen}
+          onOpenChange={setContinueOpen}
+          session={session}
+          vocab={vocab}
+        />
+      </>
     )
   }
 

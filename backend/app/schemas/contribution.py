@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class ReserveRequest(BaseModel):
@@ -24,6 +24,10 @@ class ProgressUpdateRequest(BaseModel):
         if v < 0:
             raise ValueError("Le montant doit être positif ou nul")
         return v
+
+
+class AddPledgeRequest(BaseModel):
+    additional_count: int = Field(ge=1)
 
 
 class ContributionRead(BaseModel):

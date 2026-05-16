@@ -171,3 +171,17 @@ export function useUncompleteJuz(sessionId: string) {
     },
   })
 }
+
+export function useAddPledge(sessionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (additionalCount: number) => sessionsApi.addPledge(sessionId, additionalCount),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] })
+      toast.success('Engagement étendu')
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, "Impossible d'ajouter à votre engagement"))
+    },
+  })
+}

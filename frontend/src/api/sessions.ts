@@ -48,6 +48,11 @@ export const sessionsApi = {
 
   uncompleteJuz: (sessionId: string, juzIds: string[]): Promise<JuzAssignmentRead[]> =>
     apiClient.post(`/sessions/${sessionId}/juz/uncomplete`, { juz_ids: juzIds }).then((r) => r.data),
+
+  addPledge: (sessionId: string, additionalCount: number): Promise<ContributionRead> =>
+    apiClient
+      .post(`/sessions/${sessionId}/pledge/add`, { additional_count: additionalCount })
+      .then((r) => r.data),
 }
 
 export type { ContributionRead, ContributionSummary }

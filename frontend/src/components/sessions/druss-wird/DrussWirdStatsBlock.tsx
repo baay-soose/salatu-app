@@ -27,7 +27,7 @@ export function DrussWirdStatsBlock({ session, vocab }: DrussWirdStatsBlockProps
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent>
         <CollectiveProgressBar
           targetCount={target}
           totalReserved={pledged}
@@ -36,10 +36,6 @@ export function DrussWirdStatsBlock({ session, vocab }: DrussWirdStatsBlockProps
           completeLabel={vocab.completeLabel}
           pledgedLabel={vocab.pledgeLabel}
         />
-        <p className="text-center text-xs text-muted-foreground">
-          {pledged.toLocaleString()} {vocab.pledgeLabel} · {completed.toLocaleString()}{' '}
-          {vocab.completeLabel} sur {target.toLocaleString()}
-        </p>
       </CardContent>
     </Card>
   )

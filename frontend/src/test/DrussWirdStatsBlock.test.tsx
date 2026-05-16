@@ -34,12 +34,6 @@ describe('DrussWirdStatsBlock', () => {
     expect(screen.getByText(/progression collective/i)).toBeInTheDocument()
   })
 
-  it('affiche les valeurs target, pledged et completed dans le résumé discret', () => {
-    render(<DrussWirdStatsBlock session={BASE} vocab={getSessionVocabulary('wird')} />)
-    // Summary line: "400 engagées · 150 récitées sur 500"
-    expect(screen.getByText(/400.*engagées.*150.*récitées.*500/i)).toBeInTheDocument()
-  })
-
   it('affiche les labels du vocabulaire Wird', () => {
     render(<DrussWirdStatsBlock session={BASE} vocab={getSessionVocabulary('wird')} />)
     expect(screen.getAllByText(/récitations/i).length).toBeGreaterThan(0)

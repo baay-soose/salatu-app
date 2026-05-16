@@ -9,6 +9,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/hooks/useSessions', () => ({
   usePledge: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useUpdateProgress: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useAddPledge: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
 }))
 
 const BASE: PrayerSessionDetail = {

@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from app.core.deps import CurrentUser, DBSession
 from app.models.contribution import Contribution
 from app.models.prayer_session import PrayerSession, SessionStatus, SessionType
-from app.schemas.contribution import ContributionRead, ProgressUpdateRequest, ReserveRequest
+from app.schemas.contribution import AddPledgeRequest, ContributionRead, ProgressUpdateRequest, ReserveRequest
 from app.services.communities import require_membership
 
 router = APIRouter(tags=["contributions"])
@@ -122,6 +122,57 @@ async def update_progress(
         )
 
     contrib.completed_count = payload.completed_count
+    await db.commit()
+    await db.refresh(contrib)
+    return contrib
+
+
+@router.post("/sessions/{session_id}/pledge/add", response_model=ContributionRead)
+async def add_to_pledge(
+    session_id: uuid.UUID,
+    payload: AddPledgeRequest,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    session = await _get_active_session(session_id, db)
+    if session.session_type == SessionType.QURAN:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Pour une session Coran, utiliser POST /sessions/{id}/juz/reserve",
+        )
+    await require_membership(session.community_id, current_user.id, db)
+
+    contrib = await db.scalar(
+        select(Contribution)
+        .where(
+            Contribution.session_id == session_id,
+            Contribution.user_id == current_user.id,
+        )
+        .with_for_update()
+    )
+    if not contrib:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Vous devez d'abord vous engager avant d'ajouter à votre engagement",
+        )
+
+    total_pledged = await db.scalar(
+        select(func.coalesce(func.sum(Contribution.reserved_count), 0)).where(
+            Contribution.session_id == session_id
+        )
+    )
+    available = (session.target_count or 0) - total_pledged
+
+    if payload.additional_count > available:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Réservation refusée : il ne reste que {available} place(s) disponible(s) "
+                f"sur {session.target_count}"
+            ),
+        )
+
+    contrib.reserved_count += payload.additional_count
     await db.commit()
     await db.refresh(contrib)
     return contrib
