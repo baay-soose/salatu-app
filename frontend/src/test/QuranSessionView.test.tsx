@@ -132,7 +132,7 @@ describe('QuranSessionView', () => {
     const assignments = makeAssignments(30)
     assignments[0] = { ...assignments[0], user_id: 'u1', completed: true }
     render(<QuranSessionView session={{ ...BASE_SESSION, juz_assignments: assignments }} />)
-    await userEvent.click(screen.getByLabelText('Juz 1'))
+    await userEvent.click(screen.getByLabelText('Juz 1 complété, options'))
     expect(await screen.findByText('Annuler la complétion')).toBeInTheDocument()
     expect(screen.getByText('Libérer le juz')).toBeInTheDocument()
   })

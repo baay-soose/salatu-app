@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Users } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import {
   useCompleteJuz,
@@ -7,9 +8,11 @@ import {
   useUncompleteJuz,
 } from '@/hooks/useSessions'
 import type { PrayerSessionDetail } from '@/api/types'
+import { CountTrigger } from '@/components/shared/CountTrigger'
 import { JuzGrid } from './JuzGrid'
 import { JuzLegend } from './JuzLegend'
 import { KhatmProgressBadge } from './KhatmProgressBadge'
+import { QuranParticipantsSheet } from './QuranParticipantsSheet'
 import { QuranStatsBlock } from './QuranStatsBlock'
 import { ReservationBar } from './ReservationBar'
 
@@ -21,6 +24,15 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
   const { user } = useAuth()
   const [selectedKhatm, setSelectedKhatm] = useState(1)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [participantsOpen, setParticipantsOpen] = useState(false)
+
+  const uniqueParticipantCount = useMemo(() => {
+    const seen = new Set<string>()
+    for (const a of session.juz_assignments) {
+      if (a.user_id !== null) seen.add(a.user_id)
+    }
+    return seen.size
+  }, [session.juz_assignments])
 
   const { mutateAsync: reserveJuz, isPending: isReserving } = useReserveJuz(session.id)
   const { mutateAsync: releaseJuz } = useReleaseJuz(session.id)
@@ -81,6 +93,14 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
         khatmRepetitions={khatmRepetitions}
       />
 
+      <CountTrigger
+        icon={Users}
+        label="Participants"
+        count={uniqueParticipantCount}
+        description={`${uniqueParticipantCount} ${uniqueParticipantCount > 1 ? 'participants' : 'participant'}`}
+        onClick={() => setParticipantsOpen(true)}
+      />
+
       {khatmRepetitions > 1 && (
         <div className="flex flex-wrap gap-1.5">
           {Array.from({ length: khatmRepetitions }, (_, i) => i + 1).map((k) => {
@@ -123,6 +143,14 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
         isPending={isReserving}
         onConfirm={handleReserve}
         onCancel={() => setSelectedIds(new Set())}
+      />
+
+      <QuranParticipantsSheet
+        open={participantsOpen}
+        onOpenChange={setParticipantsOpen}
+        sessionTitle={session.title}
+        assignments={session.juz_assignments}
+        currentUserId={user?.id ?? ''}
       />
     </div>
   )

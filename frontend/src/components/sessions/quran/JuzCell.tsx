@@ -71,7 +71,6 @@ export function JuzCell({
     ${!isClickable ? 'cursor-default' : ''}
   `
 
-  // mine-completed: show dropdown with uncomplete / release options
   if (state === 'mine-completed' && isActive) {
     return (
       <DropdownMenu>
@@ -79,23 +78,29 @@ export function JuzCell({
           <button
             type="button"
             title={tooltip}
-            aria-label={`Juz ${juz.juz_number}`}
+            aria-label={`Juz ${juz.juz_number} complété, options`}
             className={cellClassName}
           >
             {cellContent}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="center" className="min-w-[200px]">
+        <DropdownMenuContent align="center" className="w-56">
           <DropdownMenuItem onClick={onUncomplete}>
-            <Undo2 className="mr-2 h-4 w-4" />
-            Annuler la complétion
+            <Undo2 className="mr-2 h-4 w-4 shrink-0" />
+            <div>
+              <p>Annuler la complétion</p>
+              <p className="text-xs text-muted-foreground">Le juz reste à moi</p>
+            </div>
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={onRelease}
             className="text-destructive focus:text-destructive"
           >
-            <X className="mr-2 h-4 w-4" />
-            Libérer le juz
+            <X className="mr-2 h-4 w-4 shrink-0" />
+            <div>
+              <p>Libérer le juz</p>
+              <p className="text-xs text-muted-foreground/80">Quelqu'un d'autre pourra le prendre</p>
+            </div>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
