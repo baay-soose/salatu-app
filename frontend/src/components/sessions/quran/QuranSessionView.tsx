@@ -59,7 +59,7 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
     })
   }
 
-  async function handleMineClick(id: string) {
+  async function handleComplete(id: string) {
     if (!isActive) return
     await completeJuz([id])
   }
@@ -125,7 +125,7 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
         selectedIds={selectedIds}
         isActive={isActive}
         onFreeClick={handleFreeClick}
-        onMineClick={handleMineClick}
+        onComplete={handleComplete}
         onUncomplete={handleUncomplete}
         onRelease={handleRelease}
       />

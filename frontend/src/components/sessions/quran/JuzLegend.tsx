@@ -24,8 +24,8 @@ export function JuzLegend() {
         </span>
       </div>
       <p className="text-xs italic text-muted-foreground">
-        Cliquez sur un juz libre pour le sélectionner, sur un juz pris pour le marquer complété,
-        ou sur un juz complété pour l'annuler / le libérer.
+        Cliquez sur des juz libres pour les réserver et confirmez en bas de l'écran.
+        Cliquez sur vos juz pour voir les actions disponibles.
       </p>
     </div>
   )

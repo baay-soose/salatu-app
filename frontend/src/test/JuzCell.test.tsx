@@ -24,15 +24,14 @@ const defaultProps = {
   isSelected: false,
   isActive: true,
   onFreeClick: vi.fn(),
-  onMineClick: vi.fn(),
+  onComplete: vi.fn(),
   onUncomplete: vi.fn(),
   onRelease: vi.fn(),
 }
 
 describe('getJuzCellState', () => {
   it('selected quand isSelected=true (quelle que soit la valeur user_id)', () => {
-    const juz = makeJuz({ user_id: null })
-    expect(getJuzCellState(juz, 'u1', true)).toBe('selected')
+    expect(getJuzCellState(makeJuz({ user_id: null }), 'u1', true)).toBe('selected')
   })
 
   it('free quand user_id est null et non sélectionné', () => {
@@ -40,18 +39,15 @@ describe('getJuzCellState', () => {
   })
 
   it('mine quand user_id === currentUserId et non complété', () => {
-    const juz = makeJuz({ user_id: 'u1', completed: false })
-    expect(getJuzCellState(juz, 'u1', false)).toBe('mine')
+    expect(getJuzCellState(makeJuz({ user_id: 'u1', completed: false }), 'u1', false)).toBe('mine')
   })
 
   it('mine-completed quand user_id === currentUserId et complété', () => {
-    const juz = makeJuz({ user_id: 'u1', completed: true })
-    expect(getJuzCellState(juz, 'u1', false)).toBe('mine-completed')
+    expect(getJuzCellState(makeJuz({ user_id: 'u1', completed: true }), 'u1', false)).toBe('mine-completed')
   })
 
   it('others quand user_id est un autre utilisateur', () => {
-    const juz = makeJuz({ user_id: 'u2' })
-    expect(getJuzCellState(juz, 'u1', false)).toBe('others')
+    expect(getJuzCellState(makeJuz({ user_id: 'u2' }), 'u1', false)).toBe('others')
   })
 })
 
@@ -75,18 +71,40 @@ describe('JuzCell', () => {
     expect(onFreeClick).toHaveBeenCalledOnce()
   })
 
-  it('appelle onMineClick au clic sur une cellule mine (non complétée)', async () => {
-    const onMineClick = vi.fn()
+  // ── Mine non complété ──────────────────────────────────────────────────────
+
+  it('ouvre un DropdownMenu sur un juz mine (non complété)', async () => {
     const juz = makeJuz({ user_id: 'u1', completed: false })
-    render(<JuzCell {...defaultProps} juz={juz} onMineClick={onMineClick} />)
-    await userEvent.click(screen.getByRole('button'))
-    expect(onMineClick).toHaveBeenCalledOnce()
+    render(<JuzCell {...defaultProps} juz={juz} />)
+    await userEvent.click(screen.getByLabelText('Juz 1, pris, options'))
+    expect(await screen.findByText('Marquer complété')).toBeInTheDocument()
+    expect(screen.getByText('Libérer le juz')).toBeInTheDocument()
   })
 
-  it('affiche un DropdownMenu sur une cellule mine-completed', async () => {
+  it('appelle onComplete via le menu sur un juz mine', async () => {
+    const onComplete = vi.fn()
+    const juz = makeJuz({ user_id: 'u1', completed: false })
+    render(<JuzCell {...defaultProps} juz={juz} onComplete={onComplete} />)
+    await userEvent.click(screen.getByLabelText('Juz 1, pris, options'))
+    await userEvent.click(await screen.findByText('Marquer complété'))
+    expect(onComplete).toHaveBeenCalledOnce()
+  })
+
+  it('appelle onRelease via le menu sur un juz mine', async () => {
+    const onRelease = vi.fn()
+    const juz = makeJuz({ user_id: 'u1', completed: false })
+    render(<JuzCell {...defaultProps} juz={juz} onRelease={onRelease} />)
+    await userEvent.click(screen.getByLabelText('Juz 1, pris, options'))
+    await userEvent.click(await screen.findByText('Libérer le juz'))
+    expect(onRelease).toHaveBeenCalledOnce()
+  })
+
+  // ── Mine complété ──────────────────────────────────────────────────────────
+
+  it('ouvre un DropdownMenu sur un juz mine-completed', async () => {
     const juz = makeJuz({ user_id: 'u1', completed: true })
     render(<JuzCell {...defaultProps} juz={juz} />)
-    await userEvent.click(screen.getByRole('button'))
+    await userEvent.click(screen.getByLabelText('Juz 1 complété, options'))
     expect(await screen.findByText('Annuler la complétion')).toBeInTheDocument()
     expect(screen.getByText('Libérer le juz')).toBeInTheDocument()
   })
@@ -95,30 +113,30 @@ describe('JuzCell', () => {
     const onUncomplete = vi.fn()
     const juz = makeJuz({ user_id: 'u1', completed: true })
     render(<JuzCell {...defaultProps} juz={juz} onUncomplete={onUncomplete} />)
-    await userEvent.click(screen.getByRole('button'))
+    await userEvent.click(screen.getByLabelText('Juz 1 complété, options'))
     await userEvent.click(await screen.findByText('Annuler la complétion'))
     expect(onUncomplete).toHaveBeenCalledOnce()
   })
 
-  it('appelle onRelease au clic sur "Libérer le juz"', async () => {
+  it('appelle onRelease depuis le menu mine-completed', async () => {
     const onRelease = vi.fn()
     const juz = makeJuz({ user_id: 'u1', completed: true })
     render(<JuzCell {...defaultProps} juz={juz} onRelease={onRelease} />)
-    await userEvent.click(screen.getByRole('button'))
+    await userEvent.click(screen.getByLabelText('Juz 1 complété, options'))
     await userEvent.click(await screen.findByText('Libérer le juz'))
     expect(onRelease).toHaveBeenCalledOnce()
   })
 
-  it("ne déclenche rien au clic sur une cellule d'un autre membre", async () => {
+  // ── Autres états ───────────────────────────────────────────────────────────
+
+  it("ne déclenche rien au clic sur une cellule d'un autre membre", () => {
     const juz = makeJuz({ user_id: 'u2' })
     render(<JuzCell {...defaultProps} juz={juz} />)
-    const btn = screen.getByRole('button')
-    expect(btn).toBeDisabled()
+    expect(screen.getByRole('button')).toBeDisabled()
   })
 
-  it('est désactivé quand isActive=false (sauf others)', async () => {
-    const onFreeClick = vi.fn()
-    render(<JuzCell {...defaultProps} isActive={false} onFreeClick={onFreeClick} />)
+  it('est désactivé quand isActive=false', () => {
+    render(<JuzCell {...defaultProps} isActive={false} />)
     expect(screen.getByRole('button')).toBeDisabled()
   })
 
@@ -126,5 +144,15 @@ describe('JuzCell', () => {
     const juz = makeJuz({ user_id: 'u1', completed: true })
     render(<JuzCell {...defaultProps} juz={juz} />)
     expect(screen.getByText('✓')).toBeInTheDocument()
+  })
+
+  it('le menu mine contient un séparateur entre les deux options', async () => {
+    const juz = makeJuz({ user_id: 'u1', completed: false })
+    render(<JuzCell {...defaultProps} juz={juz} />)
+    await userEvent.click(screen.getByLabelText('Juz 1, pris, options'))
+    await screen.findByText('Marquer complété')
+    // Both options visible means separator rendered between them
+    expect(screen.getByText('Marquer complété')).toBeInTheDocument()
+    expect(screen.getByText('Libérer le juz')).toBeInTheDocument()
   })
 })

@@ -1,8 +1,9 @@
-import { Undo2, X } from 'lucide-react'
+import { Check, Undo2, X } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { JuzAssignmentRead } from '@/api/types'
@@ -34,7 +35,7 @@ interface JuzCellProps {
   isSelected: boolean
   isActive: boolean
   onFreeClick: () => void
-  onMineClick: () => void
+  onComplete: () => void
   onUncomplete: () => void
   onRelease: () => void
 }
@@ -45,7 +46,7 @@ export function JuzCell({
   isSelected,
   isActive,
   onFreeClick,
-  onMineClick,
+  onComplete,
   onUncomplete,
   onRelease,
 }: JuzCellProps) {
@@ -71,37 +72,73 @@ export function JuzCell({
     ${!isClickable ? 'cursor-default' : ''}
   `
 
-  if (state === 'mine-completed' && isActive) {
+  // Both 'mine' and 'mine-completed' open a DropdownMenu when the session is active
+  if ((state === 'mine' || state === 'mine-completed') && isActive) {
+    const ariaLabel =
+      state === 'mine-completed'
+        ? `Juz ${juz.juz_number} complété, options`
+        : `Juz ${juz.juz_number}, pris, options`
+
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             title={tooltip}
-            aria-label={`Juz ${juz.juz_number} complété, options`}
+            aria-label={ariaLabel}
             className={cellClassName}
           >
             {cellContent}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" className="w-56">
-          <DropdownMenuItem onClick={onUncomplete}>
-            <Undo2 className="mr-2 h-4 w-4 shrink-0" />
-            <div>
-              <p>Annuler la complétion</p>
-              <p className="text-xs text-muted-foreground">Le juz reste à moi</p>
-            </div>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={onRelease}
-            className="text-destructive focus:text-destructive"
-          >
-            <X className="mr-2 h-4 w-4 shrink-0" />
-            <div>
-              <p>Libérer le juz</p>
-              <p className="text-xs text-muted-foreground/80">Quelqu'un d'autre pourra le prendre</p>
-            </div>
-          </DropdownMenuItem>
+          {state === 'mine' ? (
+            <>
+              <DropdownMenuItem onClick={onComplete}>
+                <Check className="mr-2 h-4 w-4 shrink-0 text-emerald-600" />
+                <div>
+                  <p>Marquer complété</p>
+                  <p className="text-xs text-muted-foreground">Le juz devient lu</p>
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={onRelease}
+                className="text-destructive focus:text-destructive"
+              >
+                <X className="mr-2 h-4 w-4 shrink-0" />
+                <div>
+                  <p>Libérer le juz</p>
+                  <p className="text-xs text-muted-foreground/80">
+                    Quelqu'un d'autre pourra le prendre
+                  </p>
+                </div>
+              </DropdownMenuItem>
+            </>
+          ) : (
+            <>
+              <DropdownMenuItem onClick={onUncomplete}>
+                <Undo2 className="mr-2 h-4 w-4 shrink-0" />
+                <div>
+                  <p>Annuler la complétion</p>
+                  <p className="text-xs text-muted-foreground">Le juz reste à moi</p>
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={onRelease}
+                className="text-destructive focus:text-destructive"
+              >
+                <X className="mr-2 h-4 w-4 shrink-0" />
+                <div>
+                  <p>Libérer le juz</p>
+                  <p className="text-xs text-muted-foreground/80">
+                    Quelqu'un d'autre pourra le prendre
+                  </p>
+                </div>
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     )
@@ -110,7 +147,6 @@ export function JuzCell({
   function handleClick() {
     if (!isClickable) return
     if (state === 'free' || state === 'selected') onFreeClick()
-    else if (state === 'mine') onMineClick()
   }
 
   return (

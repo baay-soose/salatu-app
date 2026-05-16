@@ -23,7 +23,7 @@ const defaultProps = {
   selectedIds: new Set<string>(),
   isActive: true,
   onFreeClick: vi.fn(),
-  onMineClick: vi.fn(),
+  onComplete: vi.fn(),
   onUncomplete: vi.fn(),
   onRelease: vi.fn(),
 }
@@ -59,13 +59,14 @@ describe('JuzGrid', () => {
     expect(onFreeClick).toHaveBeenCalledWith('juz-2')
   })
 
-  it('appelle onMineClick avec le bon id au clic sur une cellule mine (non complétée)', async () => {
-    const onMineClick = vi.fn()
+  it('appelle onComplete avec le bon id via le menu sur une cellule mine', async () => {
+    const onComplete = vi.fn()
     const assignments = makeAssignments(3)
     assignments[1] = { ...assignments[1], user_id: 'u1', completed: false }
-    render(<JuzGrid {...defaultProps} assignments={assignments} onMineClick={onMineClick} />)
-    await userEvent.click(screen.getByLabelText('Juz 2'))
-    expect(onMineClick).toHaveBeenCalledWith('juz-2')
+    render(<JuzGrid {...defaultProps} assignments={assignments} onComplete={onComplete} />)
+    await userEvent.click(screen.getByLabelText('Juz 2, pris, options'))
+    await userEvent.click(await screen.findByText('Marquer complété'))
+    expect(onComplete).toHaveBeenCalledWith('juz-2')
   })
 
   it('affiche une grille vide sans erreur', () => {

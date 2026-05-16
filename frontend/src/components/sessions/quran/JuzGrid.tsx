@@ -7,7 +7,7 @@ interface JuzGridProps {
   selectedIds: Set<string>
   isActive: boolean
   onFreeClick: (id: string) => void
-  onMineClick: (id: string) => void
+  onComplete: (id: string) => void
   onUncomplete: (id: string) => void
   onRelease: (id: string) => void
 }
@@ -18,7 +18,7 @@ export function JuzGrid({
   selectedIds,
   isActive,
   onFreeClick,
-  onMineClick,
+  onComplete,
   onUncomplete,
   onRelease,
 }: JuzGridProps) {
@@ -34,7 +34,7 @@ export function JuzGrid({
           isSelected={selectedIds.has(juz.id)}
           isActive={isActive}
           onFreeClick={() => onFreeClick(juz.id)}
-          onMineClick={() => onMineClick(juz.id)}
+          onComplete={() => onComplete(juz.id)}
           onUncomplete={() => onUncomplete(juz.id)}
           onRelease={() => onRelease(juz.id)}
         />

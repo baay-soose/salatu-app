@@ -81,7 +81,7 @@ describe('QuranSessionView', () => {
 
   it('la barre de réservation est masquée par défaut', () => {
     render(<QuranSessionView session={BASE_SESSION} />)
-    expect(screen.queryByText(/réserver/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/réserver \d+ juz/i)).not.toBeInTheDocument()
   })
 
   it('sélectionner un juz fait apparaître la barre de réservation', async () => {
@@ -96,7 +96,7 @@ describe('QuranSessionView', () => {
     await screen.findByText(/réserver 1 juz/i)
     await userEvent.click(screen.getByRole('button', { name: /annuler/i }))
     await waitFor(() => {
-      expect(screen.queryByText(/réserver/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/réserver \d+ juz/i)).not.toBeInTheDocument()
     })
   })
 
@@ -118,11 +118,12 @@ describe('QuranSessionView', () => {
     expect(await screen.findByText(/3 juz sélectionnés/i)).toBeInTheDocument()
   })
 
-  it("cliquer sur un juz 'mine' appelle completeJuz", async () => {
+  it("cliquer sur un juz 'mine' ouvre le menu puis 'Marquer complété' appelle completeJuz", async () => {
     const assignments = makeAssignments(30)
     assignments[0] = { ...assignments[0], user_id: 'u1', completed: false }
     render(<QuranSessionView session={{ ...BASE_SESSION, juz_assignments: assignments }} />)
-    await userEvent.click(screen.getByLabelText('Juz 1'))
+    await userEvent.click(screen.getByLabelText('Juz 1, pris, options'))
+    await userEvent.click(await screen.findByText('Marquer complété'))
     await waitFor(() => {
       expect(mockComplete).toHaveBeenCalledWith(['juz-1-1'])
     })
@@ -161,7 +162,7 @@ describe('QuranSessionView', () => {
     await screen.findByText(/réserver 1 juz/i)
     await userEvent.click(screen.getByRole('button', { name: /khatm 2/i }))
     await waitFor(() => {
-      expect(screen.queryByText(/réserver/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/réserver \d+ juz/i)).not.toBeInTheDocument()
     })
   })
 
