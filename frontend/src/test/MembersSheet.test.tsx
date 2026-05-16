@@ -106,4 +106,29 @@ describe('MembersSheet', () => {
     expect(screen.queryByTitle('Retirer Fatou Diallo')).not.toBeInTheDocument()
     expect(screen.queryByTitle('Retirer Moussa Diallo')).not.toBeInTheDocument()
   })
+
+  it("trie l'admin en premier, puis les autres par nom alphabétique", () => {
+    const community = {
+      ...COMMUNITY,
+      name: 'Club Test',
+      members: [
+        { user_id: 'u3', full_name: 'Zineb Sy', role: 'membre', joined_at: new Date().toISOString() },
+        { user_id: 'u2', full_name: 'Moussa Traore', role: 'membre', joined_at: new Date().toISOString() },
+        { user_id: 'u1', full_name: 'Fatou Sall', role: 'admin', joined_at: new Date().toISOString() },
+      ],
+    }
+    render(
+      <MembersSheet
+        open={true}
+        onOpenChange={vi.fn()}
+        community={community}
+        currentUserId="u1"
+        isCurrentUserAdmin={true}
+      />,
+    )
+    const fatou = screen.getByText('Fatou Sall')
+    const moussa = screen.getByText('Moussa Traore')
+    // Admin (Fatou) should appear before non-admin (Moussa) in DOM order
+    expect(fatou.compareDocumentPosition(moussa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })

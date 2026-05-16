@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
@@ -8,7 +8,7 @@ import { useSessions } from '@/hooks/useSessions'
 import { CreateSessionDialog } from '@/components/sessions/CreateSessionDialog'
 import { SessionCard } from '@/components/sessions/SessionCard'
 import { InvitationCodeDisplay } from '@/components/communities/InvitationCodeDisplay'
-import { MembersTrigger } from '@/components/communities/MembersTrigger'
+import { CountTrigger } from '@/components/shared/CountTrigger'
 import { MembersSheet } from '@/components/communities/MembersSheet'
 import { EditCommunityDialog } from '@/components/communities/EditCommunityDialog'
 import { DeleteCommunityDialog } from '@/components/communities/DeleteCommunityDialog'
@@ -163,8 +163,11 @@ export default function CommunityDetailPage() {
       </Card>
 
       {/* Membres */}
-      <MembersTrigger
-        memberCount={community.member_count}
+      <CountTrigger
+        icon={Users}
+        label="Membres"
+        count={community.member_count}
+        description={`${community.member_count} ${community.member_count > 1 ? 'personnes' : 'personne'}`}
         onClick={() => setMembersOpen(true)}
       />
 

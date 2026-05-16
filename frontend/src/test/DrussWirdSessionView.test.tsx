@@ -112,10 +112,10 @@ describe('DrussWirdSessionView', () => {
     expect(screen.getByText(/progression collective/i)).toBeInTheDocument()
   })
 
-  it('affiche les membres participants', () => {
+  it('affiche le déclencheur participants avec le bon compte', () => {
     render(<DrussWirdSessionView session={BASE_SESSION} />)
-    expect(screen.getByText('Fatou Diallo')).toBeInTheDocument()
-    expect(screen.getByText('Ibrahima Ndiaye')).toBeInTheDocument()
+    expect(screen.getByText('Participants')).toBeInTheDocument()
+    expect(screen.getByText('2 participants')).toBeInTheDocument()
   })
 
   it('affiche MyContributionCard avec les stats de ma contribution', () => {
@@ -129,12 +129,12 @@ describe('DrussWirdSessionView', () => {
     expect(screen.getByRole('button', { name: /m'engager/i })).toBeInTheDocument()
   })
 
-  it('affiche un message vide si aucun contributeur', () => {
+  it('affiche "0 participant" dans le déclencheur quand aucun contributeur', () => {
     render(
       <DrussWirdSessionView
         session={{ ...BASE_SESSION, contributions: [], my_contribution: null }}
       />,
     )
-    expect(screen.getByText(/soyez le premier/i)).toBeInTheDocument()
+    expect(screen.getByText('0 participant')).toBeInTheDocument()
   })
 })

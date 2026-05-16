@@ -23,7 +23,12 @@ export function MembersSheet({
   currentUserId,
   isCurrentUserAdmin,
 }: MembersSheetProps) {
-  const count = community.members.length
+  const sorted = [...community.members].sort((a, b) => {
+    if (a.role === 'admin' && b.role !== 'admin') return -1
+    if (b.role === 'admin' && a.role !== 'admin') return 1
+    return a.full_name.localeCompare(b.full_name, 'fr')
+  })
+  const count = sorted.length
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -37,7 +42,7 @@ export function MembersSheet({
         </SheetHeader>
 
         <div className="mt-6 divide-y">
-          {community.members.map((member) => (
+          {sorted.map((member) => (
             <MemberRow
               key={member.user_id}
               member={member}

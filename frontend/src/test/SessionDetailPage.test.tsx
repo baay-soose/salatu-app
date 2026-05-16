@@ -115,7 +115,7 @@ describe('SessionDetailPage', () => {
     expect(screen.getByText(/progression collective/i)).toBeInTheDocument()
   })
 
-  it('affiche la liste des participants', async () => {
+  it('affiche le déclencheur participants avec le bon compte', async () => {
     const { useSession } = await import('@/hooks/useSessions')
     vi.mocked(useSession).mockReturnValue({
       data: MOCK_SESSION,
@@ -125,8 +125,8 @@ describe('SessionDetailPage', () => {
     } as never)
 
     renderPage()
-    expect(screen.getByText('Admin')).toBeInTheDocument()
-    expect(screen.getByText('Membre')).toBeInTheDocument()
+    expect(screen.getByText('Participants')).toBeInTheDocument()
+    expect(screen.getByText('2 participants')).toBeInTheDocument()
   })
 
   it("affiche le bouton Clôturer pour l'admin sur une session active", async () => {
