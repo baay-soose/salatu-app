@@ -1,0 +1,53 @@
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import type { CommunityDetail } from '@/api/types'
+import { MemberRow } from './MemberRow'
+
+interface MembersSheetProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  community: CommunityDetail
+  currentUserId: string
+  isCurrentUserAdmin: boolean
+}
+
+export function MembersSheet({
+  open,
+  onOpenChange,
+  community,
+  currentUserId,
+  isCurrentUserAdmin,
+}: MembersSheetProps) {
+  const count = community.members.length
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle>Membres de {community.name}</SheetTitle>
+          <SheetDescription>
+            {count} {count > 1 ? 'personnes participent' : 'personne participe'} à cette
+            communauté.
+          </SheetDescription>
+        </SheetHeader>
+
+        <div className="mt-6 divide-y">
+          {community.members.map((member) => (
+            <MemberRow
+              key={member.user_id}
+              member={member}
+              communityId={community.id}
+              currentUserId={currentUserId}
+              isCurrentUserAdmin={isCurrentUserAdmin}
+            />
+          ))}
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}

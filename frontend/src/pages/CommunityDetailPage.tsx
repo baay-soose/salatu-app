@@ -8,7 +8,8 @@ import { useSessions } from '@/hooks/useSessions'
 import { CreateSessionDialog } from '@/components/sessions/CreateSessionDialog'
 import { SessionCard } from '@/components/sessions/SessionCard'
 import { InvitationCodeDisplay } from '@/components/communities/InvitationCodeDisplay'
-import { MemberRow } from '@/components/communities/MemberRow'
+import { MembersTrigger } from '@/components/communities/MembersTrigger'
+import { MembersSheet } from '@/components/communities/MembersSheet'
 import { EditCommunityDialog } from '@/components/communities/EditCommunityDialog'
 import { DeleteCommunityDialog } from '@/components/communities/DeleteCommunityDialog'
 import { Button } from '@/components/ui/button'
@@ -46,6 +47,7 @@ export default function CommunityDetailPage() {
   const [createSessionOpen, setCreateSessionOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [membersOpen, setMembersOpen] = useState(false)
 
   const { data: community, isLoading, isError, error } = useCommunity(id ?? '')
   const { data: sessions = [] } = useSessions(id ?? '')
@@ -161,24 +163,10 @@ export default function CommunityDetailPage() {
       </Card>
 
       {/* Membres */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">
-            Membres · {community.member_count}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="divide-y px-4">
-          {community.members.map((m) => (
-            <MemberRow
-              key={m.user_id}
-              member={m}
-              communityId={community.id}
-              currentUserId={currentUserId}
-              isCurrentUserAdmin={isAdmin}
-            />
-          ))}
-        </CardContent>
-      </Card>
+      <MembersTrigger
+        memberCount={community.member_count}
+        onClick={() => setMembersOpen(true)}
+      />
 
       {/* Sessions */}
       <div className="space-y-3">
@@ -261,6 +249,15 @@ export default function CommunityDetailPage() {
           Quitter la communauté
         </Button>
       </div>
+
+      {/* Sheet membres */}
+      <MembersSheet
+        open={membersOpen}
+        onOpenChange={setMembersOpen}
+        community={community}
+        currentUserId={currentUserId}
+        isCurrentUserAdmin={isAdmin}
+      />
 
       {/* Dialog confirmation quitter */}
       <Dialog open={leaveOpen} onOpenChange={setLeaveOpen}>

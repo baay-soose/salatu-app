@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
@@ -60,13 +61,25 @@ describe('CommunityDetailPage', () => {
     vi.clearAllMocks()
   })
 
-  it('affiche le nom de la communauté et ses membres', async () => {
+  it('affiche le nom de la communauté et la carte membres compacte', async () => {
     const { communitiesApi } = await import('@/api/communities')
     vi.mocked(communitiesApi.get).mockResolvedValueOnce(MOCK_DETAIL)
 
     renderDetail()
     await waitFor(() => {
       expect(screen.getByText('Famille Diallo')).toBeInTheDocument()
+      expect(screen.getByText('2 personnes')).toBeInTheDocument()
+    })
+  })
+
+  it('affiche les membres dans le sheet après clic sur la carte', async () => {
+    const { communitiesApi } = await import('@/api/communities')
+    vi.mocked(communitiesApi.get).mockResolvedValueOnce(MOCK_DETAIL)
+
+    renderDetail()
+    await waitFor(() => screen.getByText('2 personnes'))
+    await userEvent.click(screen.getByRole('button', { name: /membres/i }))
+    await waitFor(() => {
       expect(screen.getByText('Fatou Diallo')).toBeInTheDocument()
       expect(screen.getByText('Moussa Diallo')).toBeInTheDocument()
     })
