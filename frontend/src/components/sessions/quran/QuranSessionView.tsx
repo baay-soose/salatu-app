@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
-import { useCompleteJuz, useReleaseJuz, useReserveJuz } from '@/hooks/useSessions'
+import {
+  useCompleteJuz,
+  useReleaseJuz,
+  useReserveJuz,
+  useUncompleteJuz,
+} from '@/hooks/useSessions'
 import type { PrayerSessionDetail } from '@/api/types'
 import { JuzGrid } from './JuzGrid'
 import { JuzLegend } from './JuzLegend'
@@ -20,6 +25,7 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
   const { mutateAsync: reserveJuz, isPending: isReserving } = useReserveJuz(session.id)
   const { mutateAsync: releaseJuz } = useReleaseJuz(session.id)
   const { mutateAsync: completeJuz } = useCompleteJuz(session.id)
+  const { mutateAsync: uncompleteJuz } = useUncompleteJuz(session.id)
 
   const isActive = session.status === 'active'
   const khatmRepetitions = session.khatm_repetitions ?? 1
@@ -41,10 +47,19 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
     })
   }
 
-  async function handleMineClick(id: string, completed: boolean) {
+  async function handleMineClick(id: string) {
     if (!isActive) return
-    if (completed) await releaseJuz([id])
-    else await completeJuz([id])
+    await completeJuz([id])
+  }
+
+  async function handleUncomplete(id: string) {
+    if (!isActive) return
+    await uncompleteJuz([id])
+  }
+
+  async function handleRelease(id: string) {
+    if (!isActive) return
+    await releaseJuz([id])
   }
 
   async function handleReserve() {
@@ -99,6 +114,8 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
         isActive={isActive}
         onFreeClick={handleFreeClick}
         onMineClick={handleMineClick}
+        onUncomplete={handleUncomplete}
+        onRelease={handleRelease}
       />
 
       <ReservationBar

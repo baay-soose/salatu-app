@@ -9,24 +9,6 @@ interface DrussWirdStatsBlockProps {
   vocab: SessionVocab
 }
 
-interface StatProps {
-  label: string
-  value: string
-  highlight?: boolean
-  className?: string
-}
-
-function Stat({ label, value, highlight, className }: StatProps) {
-  return (
-    <div className={className}>
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold ${highlight ? 'text-emerald-700' : 'text-foreground'}`}>
-        {value}
-      </p>
-    </div>
-  )
-}
-
 export function DrussWirdStatsBlock({ session, vocab }: DrussWirdStatsBlockProps) {
   const target = session.target_count ?? 0
   const pledged = session.total_pledged ?? 0
@@ -45,13 +27,7 @@ export function DrussWirdStatsBlock({ session, vocab }: DrussWirdStatsBlockProps
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-3 gap-4">
-          <Stat label={`Total ${vocab.actionLabel}`} value={target.toLocaleString()} />
-          <Stat label={vocab.pledgeLabel} value={pledged.toLocaleString()} />
-          <Stat label={vocab.completeLabel} value={completed.toLocaleString()} highlight />
-        </div>
-
+      <CardContent className="space-y-3">
         <CollectiveProgressBar
           targetCount={target}
           totalReserved={pledged}
@@ -60,6 +36,10 @@ export function DrussWirdStatsBlock({ session, vocab }: DrussWirdStatsBlockProps
           completeLabel={vocab.completeLabel}
           pledgedLabel={vocab.pledgeLabel}
         />
+        <p className="text-center text-xs text-muted-foreground">
+          {pledged.toLocaleString()} {vocab.pledgeLabel} · {completed.toLocaleString()}{' '}
+          {vocab.completeLabel} sur {target.toLocaleString()}
+        </p>
       </CardContent>
     </Card>
   )

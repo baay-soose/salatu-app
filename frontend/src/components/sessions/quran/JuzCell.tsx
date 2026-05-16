@@ -1,3 +1,10 @@
+import { Undo2, X } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import type { JuzAssignmentRead } from '@/api/types'
 
 export type JuzCellState = 'free' | 'selected' | 'mine' | 'mine-completed' | 'others'
@@ -28,6 +35,8 @@ interface JuzCellProps {
   isActive: boolean
   onFreeClick: () => void
   onMineClick: () => void
+  onUncomplete: () => void
+  onRelease: () => void
 }
 
 export function JuzCell({
@@ -37,19 +46,67 @@ export function JuzCell({
   isActive,
   onFreeClick,
   onMineClick,
+  onUncomplete,
+  onRelease,
 }: JuzCellProps) {
   const state = getJuzCellState(juz, currentUserId, isSelected)
   const isClickable = isActive && state !== 'others'
 
-  function handleClick() {
-    if (!isClickable) return
-    if (state === 'free' || state === 'selected') onFreeClick()
-    else if (state === 'mine' || state === 'mine-completed') onMineClick()
-  }
-
   const tooltip = juz.user_full_name
     ? `${juz.user_full_name}${juz.completed ? ' ✓' : ''}`
     : `Juz ${juz.juz_number}`
+
+  const cellContent = (
+    <>
+      <span>{juz.juz_number}</span>
+      {state === 'mine-completed' && (
+        <span className="absolute -right-1 -top-1 text-[9px] leading-none">✓</span>
+      )}
+    </>
+  )
+
+  const cellClassName = `relative flex h-10 w-full items-center justify-center rounded-md border text-xs font-semibold
+    select-none transition-all duration-150
+    ${CELL_CLASSES[state]}
+    ${!isClickable ? 'cursor-default' : ''}
+  `
+
+  // mine-completed: show dropdown with uncomplete / release options
+  if (state === 'mine-completed' && isActive) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            title={tooltip}
+            aria-label={`Juz ${juz.juz_number}`}
+            className={cellClassName}
+          >
+            {cellContent}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" className="min-w-[200px]">
+          <DropdownMenuItem onClick={onUncomplete}>
+            <Undo2 className="mr-2 h-4 w-4" />
+            Annuler la complétion
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={onRelease}
+            className="text-destructive focus:text-destructive"
+          >
+            <X className="mr-2 h-4 w-4" />
+            Libérer le juz
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  }
+
+  function handleClick() {
+    if (!isClickable) return
+    if (state === 'free' || state === 'selected') onFreeClick()
+    else if (state === 'mine') onMineClick()
+  }
 
   return (
     <button
@@ -58,16 +115,9 @@ export function JuzCell({
       disabled={!isClickable}
       title={tooltip}
       aria-label={`Juz ${juz.juz_number}`}
-      className={`relative flex h-10 w-full items-center justify-center rounded-md border text-xs font-semibold
-        select-none transition-all duration-150
-        ${CELL_CLASSES[state]}
-        ${!isClickable ? 'cursor-default' : ''}
-      `}
+      className={cellClassName}
     >
-      <span>{juz.juz_number}</span>
-      {state === 'mine-completed' && (
-        <span className="absolute -top-1 -right-1 text-[9px] leading-none">✓</span>
-      )}
+      {cellContent}
     </button>
   )
 }

@@ -45,6 +45,9 @@ export const sessionsApi = {
 
   completeJuz: (sessionId: string, juzIds: string[]): Promise<JuzAssignmentRead[]> =>
     apiClient.post(`/sessions/${sessionId}/juz/complete`, { juz_ids: juzIds }).then((r) => r.data),
+
+  uncompleteJuz: (sessionId: string, juzIds: string[]): Promise<JuzAssignmentRead[]> =>
+    apiClient.post(`/sessions/${sessionId}/juz/uncomplete`, { juz_ids: juzIds }).then((r) => r.data),
 }
 
 export type { ContributionRead, ContributionSummary }

@@ -440,3 +440,59 @@ async def complete_juz(
         .order_by(JuzAssignment.repetition_index, JuzAssignment.juz_number)
     )
     return [_build_juz_read(j) for j in result.scalars().all()]
+
+
+@router.post("/sessions/{session_id}/juz/uncomplete", response_model=list[JuzAssignmentRead])
+async def uncomplete_juz(
+    session_id: uuid.UUID,
+    payload: JuzActionRequest,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    session = await _get_active_quran_session(session_id, db)
+    await require_membership(session.community_id, current_user.id, db)
+
+    result = await db.execute(
+        select(JuzAssignment)
+        .where(
+            JuzAssignment.session_id == session_id,
+            JuzAssignment.id.in_(payload.juz_ids),
+        )
+        .with_for_update()
+        .options(selectinload(JuzAssignment.user))
+    )
+    juz_list = result.scalars().all()
+
+    if len(juz_list) != len(payload.juz_ids):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Un ou plusieurs juz introuvables dans cette session",
+        )
+
+    not_owned = [j for j in juz_list if j.user_id != current_user.id]
+    if not_owned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Vous ne pouvez décomplét er que vos propres juz",
+        )
+
+    not_completed = [j for j in juz_list if not j.completed]
+    if not_completed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ces juz ne sont pas marqués comme complétés",
+        )
+
+    for j in juz_list:
+        j.completed = False
+        j.completed_at = None
+
+    await db.commit()
+
+    result = await db.execute(
+        select(JuzAssignment)
+        .where(JuzAssignment.id.in_(payload.juz_ids))
+        .options(selectinload(JuzAssignment.user))
+        .order_by(JuzAssignment.repetition_index, JuzAssignment.juz_number)
+    )
+    return [_build_juz_read(j) for j in result.scalars().all()]

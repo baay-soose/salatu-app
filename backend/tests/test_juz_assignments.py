@@ -377,3 +377,125 @@ async def test_concurrent_juz_reserve_conflict(client):
     r_a, r_b = await asyncio.gather(reserve(tok_a), reserve(tok_b))
     statuses = [r_a.status_code, r_b.status_code]
     assert 409 in statuses, f"Les deux ont réussi ({statuses}) — double réservation possible"
+
+
+# ---------------------------------------------------------------------------
+# Décomplétion de juz
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_uncomplete_juz(client):
+    """Décomplét er un juz réservé et complété → 200, completed=False, user_id inchangé."""
+    tok = await register_and_login(client, "q_unc@t.com")
+    comm = await create_community(client, tok)
+    sess = await create_quran_session(client, tok, comm["id"])
+
+    resp = await client.get(f"/api/v1/sessions/{sess['id']}", headers=auth(tok))
+    juz_id = resp.json()["juz_assignments"][0]["id"]
+
+    await client.post(
+        f"/api/v1/sessions/{sess['id']}/juz/reserve",
+        json={"juz_ids": [juz_id]},
+        headers=auth(tok),
+    )
+    await client.post(
+        f"/api/v1/sessions/{sess['id']}/juz/complete",
+        json={"juz_ids": [juz_id]},
+        headers=auth(tok),
+    )
+
+    resp = await client.post(
+        f"/api/v1/sessions/{sess['id']}/juz/uncomplete",
+        json={"juz_ids": [juz_id]},
+        headers=auth(tok),
+    )
+    assert resp.status_code == 200
+    result = resp.json()
+    assert len(result) == 1
+    assert result[0]["completed"] is False
+    assert result[0]["completed_at"] is None
+    assert result[0]["user_id"] is not None  # toujours réservé
+
+    # Vérifier le compteur via le détail
+    resp = await client.get(f"/api/v1/sessions/{sess['id']}", headers=auth(tok))
+    data = resp.json()
+    assert data["juz_completed"] == 0
+    assert data["juz_reserved"] == 1
+
+
+@pytest.mark.asyncio
+async def test_uncomplete_other_user_juz_forbidden(client):
+    """Décomplét er le juz d'un autre → 403."""
+    tok_a = await register_and_login(client, "q_unca@t.com")
+    tok_b = await register_and_login(client, "q_uncb@t.com")
+    comm = await create_community(client, tok_a)
+    await join_community(client, tok_b, comm["invitation_code"])
+    sess = await create_quran_session(client, tok_a, comm["id"])
+
+    resp = await client.get(f"/api/v1/sessions/{sess['id']}", headers=auth(tok_a))
+    juz_id = resp.json()["juz_assignments"][0]["id"]
+
+    await client.post(
+        f"/api/v1/sessions/{sess['id']}/juz/reserve",
+        json={"juz_ids": [juz_id]},
+        headers=auth(tok_a),
+    )
+    await client.post(
+        f"/api/v1/sessions/{sess['id']}/juz/complete",
+        json={"juz_ids": [juz_id]},
+        headers=auth(tok_a),
+    )
+
+    resp = await client.post(
+        f"/api/v1/sessions/{sess['id']}/juz/uncomplete",
+        json={"juz_ids": [juz_id]},
+        headers=auth(tok_b),
+    )
+    assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_uncomplete_non_completed_juz_rejected(client):
+    """Décomplét er un juz non complété → 400."""
+    tok = await register_and_login(client, "q_unc_nc@t.com")
+    comm = await create_community(client, tok)
+    sess = await create_quran_session(client, tok, comm["id"])
+
+    resp = await client.get(f"/api/v1/sessions/{sess['id']}", headers=auth(tok))
+    juz_id = resp.json()["juz_assignments"][0]["id"]
+
+    await client.post(
+        f"/api/v1/sessions/{sess['id']}/juz/reserve",
+        json={"juz_ids": [juz_id]},
+        headers=auth(tok),
+    )
+
+    # Juz réservé mais pas complété
+    resp = await client.post(
+        f"/api/v1/sessions/{sess['id']}/juz/uncomplete",
+        json={"juz_ids": [juz_id]},
+        headers=auth(tok),
+    )
+    assert resp.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_uncomplete_on_non_quran_session_rejected(client):
+    """Uncomplete sur session non-Quran → 400."""
+    tok = await register_and_login(client, "q_unc_nq@t.com")
+    comm = await create_community(client, tok)
+    # Créer une session Wird
+    import uuid as _uuid
+    resp = await client.post(
+        f"/api/v1/communities/{comm['id']}/sessions",
+        json={"session_type": "wird", "title": "Wird test", "content_name": "Subhana Llah", "target_count": 100},
+        headers=auth(tok),
+    )
+    sess_id = resp.json()["id"]
+
+    resp = await client.post(
+        f"/api/v1/sessions/{sess_id}/juz/uncomplete",
+        json={"juz_ids": [str(_uuid.uuid4())]},
+        headers=auth(tok),
+    )
+    assert resp.status_code == 400

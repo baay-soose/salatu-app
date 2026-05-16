@@ -157,3 +157,17 @@ export function useCompleteJuz(sessionId: string) {
     },
   })
 }
+
+export function useUncompleteJuz(sessionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (juzIds: string[]) => sessionsApi.uncompleteJuz(sessionId, juzIds),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] })
+      toast.success('Complétion annulée')
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, "Impossible d'annuler la complétion"))
+    },
+  })
+}

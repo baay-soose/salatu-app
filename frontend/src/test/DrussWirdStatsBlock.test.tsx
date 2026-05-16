@@ -34,25 +34,30 @@ describe('DrussWirdStatsBlock', () => {
     expect(screen.getByText(/progression collective/i)).toBeInTheDocument()
   })
 
-  it('affiche les valeurs target, pledged et completed', () => {
+  it('affiche les valeurs target, pledged et completed dans le résumé discret', () => {
     render(<DrussWirdStatsBlock session={BASE} vocab={getSessionVocabulary('wird')} />)
-    expect(screen.getAllByText('500').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('400').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('150').length).toBeGreaterThan(0)
+    // Summary line: "400 engagées · 150 récitées sur 500"
+    expect(screen.getByText(/400.*engagées.*150.*récitées.*500/i)).toBeInTheDocument()
   })
 
   it('affiche les labels du vocabulaire Wird', () => {
     render(<DrussWirdStatsBlock session={BASE} vocab={getSessionVocabulary('wird')} />)
     expect(screen.getAllByText(/récitations/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('engagées').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('récitées').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/engagées/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/récitées/i).length).toBeGreaterThan(0)
   })
 
   it('affiche les labels du vocabulaire Druss', () => {
     const session = { ...BASE, session_type: 'druss' as const }
     render(<DrussWirdStatsBlock session={session} vocab={getSessionVocabulary('druss')} />)
     expect(screen.getAllByText(/lectures/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('engagées').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('lues').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/engagées/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/lues/i).length).toBeGreaterThan(0)
+  })
+
+  it("n'affiche pas la grille de stats numériques séparée", () => {
+    render(<DrussWirdStatsBlock session={BASE} vocab={getSessionVocabulary('wird')} />)
+    // The old grid had uppercase labels like "TOTAL RÉCITATIONS" — should no longer exist
+    expect(screen.queryByText(/total récitations/i)).not.toBeInTheDocument()
   })
 })

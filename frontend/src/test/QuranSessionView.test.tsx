@@ -13,11 +13,13 @@ vi.mock('@/hooks/useAuth', () => ({
 const mockReserve = vi.fn()
 const mockRelease = vi.fn()
 const mockComplete = vi.fn()
+const mockUncomplete = vi.fn()
 
 vi.mock('@/hooks/useSessions', () => ({
   useReserveJuz: vi.fn(() => ({ mutateAsync: mockReserve, isPending: false })),
   useReleaseJuz: vi.fn(() => ({ mutateAsync: mockRelease, isPending: false })),
   useCompleteJuz: vi.fn(() => ({ mutateAsync: mockComplete, isPending: false })),
+  useUncompleteJuz: vi.fn(() => ({ mutateAsync: mockUncomplete, isPending: false })),
 }))
 
 function makeAssignments(count = 30, repIndex = 1) {
@@ -126,14 +128,13 @@ describe('QuranSessionView', () => {
     })
   })
 
-  it("cliquer sur un juz 'mine-completed' appelle releaseJuz", async () => {
+  it("cliquer sur un juz 'mine-completed' ouvre le menu avec 2 options", async () => {
     const assignments = makeAssignments(30)
     assignments[0] = { ...assignments[0], user_id: 'u1', completed: true }
     render(<QuranSessionView session={{ ...BASE_SESSION, juz_assignments: assignments }} />)
     await userEvent.click(screen.getByLabelText('Juz 1'))
-    await waitFor(() => {
-      expect(mockRelease).toHaveBeenCalledWith(['juz-1-1'])
-    })
+    expect(await screen.findByText('Annuler la complétion')).toBeInTheDocument()
+    expect(screen.getByText('Libérer le juz')).toBeInTheDocument()
   })
 
   it('affiche les onglets de khatm pour khatm_repetitions > 1', () => {
