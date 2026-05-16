@@ -73,7 +73,7 @@ describe('DrussWirdSessionView', () => {
 
   it('affiche le vocabulaire adapté pour Wird ("récitations")', () => {
     render(<DrussWirdSessionView session={BASE_SESSION} />)
-    expect(screen.getByText(/récitations/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/récitations/i).length).toBeGreaterThan(0)
   })
 
   it('affiche le header avec le content_name pour Druss', () => {
@@ -94,7 +94,7 @@ describe('DrussWirdSessionView', () => {
       content_name: 'Tuhfatu',
     }
     render(<DrussWirdSessionView session={session} />)
-    expect(screen.getByText(/lectures/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/lectures/i).length).toBeGreaterThan(0)
   })
 
   it("n'affiche pas de texte arabe pour Druss", () => {

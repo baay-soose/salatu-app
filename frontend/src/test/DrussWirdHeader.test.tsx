@@ -29,12 +29,12 @@ const BASE: PrayerSessionDetail = {
 
 describe('DrussWirdHeader', () => {
   it('affiche le content_name', () => {
-    render(<DrussWirdHeader session={BASE} arabicText={null} />)
+    render(<DrussWirdHeader session={BASE} />)
     expect(screen.getByText('La ilaha illa Llah')).toBeInTheDocument()
   })
 
   it('affiche "Dhikr" comme label pour une session Wird', () => {
-    render(<DrussWirdHeader session={BASE} arabicText={null} />)
+    render(<DrussWirdHeader session={BASE} />)
     expect(screen.getByText('Dhikr')).toBeInTheDocument()
   })
 
@@ -44,27 +44,27 @@ describe('DrussWirdHeader', () => {
       session_type: 'druss',
       content_name: 'Tuhfatu',
     }
-    render(<DrussWirdHeader session={session} arabicText={null} />)
+    render(<DrussWirdHeader session={session} />)
     expect(screen.getByText('Khassida')).toBeInTheDocument()
     expect(screen.getByText('Tuhfatu')).toBeInTheDocument()
   })
 
-  it('affiche le grand texte arabe quand arabicText est fourni', () => {
-    render(<DrussWirdHeader session={BASE} arabicText="لا إله إلا الله" />)
+  it('affiche le grand texte arabe pour Wird avec un preset connu', () => {
+    render(<DrussWirdHeader session={BASE} />)
     const arabic = screen.getByText('لا إله إلا الله')
     expect(arabic).toBeInTheDocument()
     expect(arabic).toHaveAttribute('lang', 'ar')
     expect(arabic).toHaveAttribute('dir', 'rtl')
   })
 
-  it("n'affiche pas de texte arabe quand arabicText est null", () => {
-    render(<DrussWirdHeader session={BASE} arabicText={null} />)
-    expect(screen.queryByLang?.('ar') || document.querySelector('[lang="ar"]')).toBeFalsy()
+  it("n'affiche pas de texte arabe pour Wird avec un contenu custom (non-preset)", () => {
+    render(<DrussWirdHeader session={{ ...BASE, content_name: 'Ya Rabb' }} />)
+    expect(document.querySelector('[lang="ar"]')).toBeNull()
   })
 
-  it("n'affiche pas de texte arabe pour Druss même avec arabicText fourni (cas impossible dans la vue)", () => {
+  it("n'affiche jamais de texte arabe pour Druss", () => {
     const session: PrayerSessionDetail = { ...BASE, session_type: 'druss', content_name: 'Tuhfatu' }
-    render(<DrussWirdHeader session={session} arabicText={null} />)
+    render(<DrussWirdHeader session={session} />)
     expect(document.querySelector('[lang="ar"]')).toBeNull()
   })
 })

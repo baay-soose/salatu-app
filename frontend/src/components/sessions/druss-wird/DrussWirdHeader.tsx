@@ -1,14 +1,15 @@
 import { Card, CardContent } from '@/components/ui/card'
+import { getArabicForDhikr } from '@/lib/sessionPresets'
 import type { PrayerSessionDetail } from '@/api/types'
 
 interface DrussWirdHeaderProps {
   session: PrayerSessionDetail
-  arabicText: string | null
 }
 
-export function DrussWirdHeader({ session, arabicText }: DrussWirdHeaderProps) {
+export function DrussWirdHeader({ session }: DrussWirdHeaderProps) {
   const isWird = session.session_type === 'wird'
   const contentLabel = isWird ? 'Dhikr' : 'Khassida'
+  const arabicText = isWird ? getArabicForDhikr(session.content_name) : null
 
   return (
     <Card className="overflow-hidden border-emerald-100 bg-gradient-to-br from-emerald-50/50 to-white">

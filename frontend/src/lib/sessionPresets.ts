@@ -49,29 +49,45 @@ export type SessionVocab = {
   goalLabel: string
 }
 
-export function getSessionVocabulary(type: 'druss' | 'wird'): SessionVocab {
-  if (type === 'druss') {
-    return {
-      unitSingular: 'lecture',
-      unitPlural: 'lectures',
-      actionPledge: "M'engager",
-      actionComplete: 'Déclarer',
-      actionLabel: 'lectures',
-      pledgeLabel: 'engagées',
-      completeLabel: 'lues',
-      myContributionTitle: 'Mon engagement',
-      goalLabel: 'Objectif communautaire',
-    }
-  }
-  return {
-    unitSingular: 'récitation',
-    unitPlural: 'récitations',
-    actionPledge: "M'engager",
-    actionComplete: 'Déclarer',
-    actionLabel: 'récitations',
-    pledgeLabel: 'engagées',
-    completeLabel: 'récitées',
-    myContributionTitle: 'Mon engagement',
-    goalLabel: 'Objectif communautaire',
+import type { SessionType } from '@/api/types'
+
+export function getSessionVocabulary(type: SessionType): SessionVocab {
+  switch (type) {
+    case 'quran':
+      return {
+        unitSingular: 'juz',
+        unitPlural: 'juz',
+        actionPledge: 'Réserver',
+        actionComplete: 'Lire',
+        actionLabel: 'lectures',
+        pledgeLabel: 'réservés',
+        completeLabel: 'lus',
+        myContributionTitle: 'Mes juz',
+        goalLabel: 'Objectif communautaire',
+      }
+    case 'druss':
+      return {
+        unitSingular: 'lecture',
+        unitPlural: 'lectures',
+        actionPledge: "M'engager",
+        actionComplete: 'Déclarer',
+        actionLabel: 'lectures',
+        pledgeLabel: 'engagées',
+        completeLabel: 'lues',
+        myContributionTitle: 'Mon engagement',
+        goalLabel: 'Objectif communautaire',
+      }
+    case 'wird':
+      return {
+        unitSingular: 'récitation',
+        unitPlural: 'récitations',
+        actionPledge: "M'engager",
+        actionComplete: 'Déclarer',
+        actionLabel: 'récitations',
+        pledgeLabel: 'engagées',
+        completeLabel: 'récitées',
+        myContributionTitle: 'Mon engagement',
+        goalLabel: 'Objectif communautaire',
+      }
   }
 }
