@@ -38,6 +38,11 @@ def get_alembic_database_url() -> str:
     return settings.DATABASE_URL
 
 
+def is_sqlite_url(url: str) -> bool:
+    """Détecte si l'URL pointe vers SQLite (pour activer render_as_batch)."""
+    return url.startswith("sqlite")
+
+
 config.set_main_option("sqlalchemy.url", get_alembic_database_url())
 
 if config.config_file_name is not None:
@@ -47,23 +52,36 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
+    """Migrations en mode offline (sans connexion réelle).
+    
+    render_as_batch=True uniquement pour SQLite.
+    """
     url = config.get_main_option("sqlalchemy.url")
+    use_batch = is_sqlite_url(url)
+    
     context.configure(
         url=url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        render_as_batch=True,
+        render_as_batch=use_batch,  # ← True pour SQLite, False pour Postgres
     )
     with context.begin_transaction():
         context.run_migrations()
 
 
 def do_run_migrations(connection: Connection) -> None:
+    """Migrations en mode online.
+    
+    render_as_batch=True uniquement pour SQLite.
+    PostgreSQL n'en a pas besoin et ça causerait des erreurs avec les FK.
+    """
+    is_sqlite = connection.dialect.name == "sqlite"
+    
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
-        render_as_batch=True,
+        render_as_batch=is_sqlite,  # ← True pour SQLite, False pour Postgres
     )
     with context.begin_transaction():
         context.run_migrations()
