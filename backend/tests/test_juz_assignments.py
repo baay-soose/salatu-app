@@ -1,4 +1,4 @@
-"""Tests pour les sessions de type Coran (juz_assignments)."""
+﻿"""Tests pour les sessions de type Coran (juz_assignments)."""
 import asyncio
 
 import pytest
@@ -17,9 +17,9 @@ from tests.helpers import (
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_quran_session_creates_juz_rows(client):
+async def test_quran_session_creates_juz_rows(client, db):
     """1 khatm = 30 juz_assignments créés."""
-    tok = await register_and_login(client, "q_create@t.com")
+    tok = await register_and_login(client, "q_create@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"], khatm_repetitions=1)
 
@@ -36,9 +36,9 @@ async def test_quran_session_creates_juz_rows(client):
 
 
 @pytest.mark.asyncio
-async def test_quran_session_multi_khatm(client):
+async def test_quran_session_multi_khatm(client, db):
     """3 khatm = 90 juz_assignments (30 × 3)."""
-    tok = await register_and_login(client, "q_multi@t.com")
+    tok = await register_and_login(client, "q_multi@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"], khatm_repetitions=3)
 
@@ -56,9 +56,9 @@ async def test_quran_session_multi_khatm(client):
 
 
 @pytest.mark.asyncio
-async def test_quran_session_sorted_by_rep_then_juz(client):
+async def test_quran_session_sorted_by_rep_then_juz(client, db):
     """Les juz doivent être triés par (repetition_index, juz_number)."""
-    tok = await register_and_login(client, "q_sort@t.com")
+    tok = await register_and_login(client, "q_sort@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"], khatm_repetitions=2)
 
@@ -70,8 +70,8 @@ async def test_quran_session_sorted_by_rep_then_juz(client):
 
 
 @pytest.mark.asyncio
-async def test_quran_khatm_zero_rejected(client):
-    tok = await register_and_login(client, "q_zero@t.com")
+async def test_quran_khatm_zero_rejected(client, db):
+    tok = await register_and_login(client, "q_zero@t.com", db=db)
     comm = await create_community(client, tok)
     resp = await client.post(
         f"/api/v1/communities/{comm['id']}/sessions",
@@ -86,8 +86,8 @@ async def test_quran_khatm_zero_rejected(client):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_reserve_juz(client):
-    tok = await register_and_login(client, "q_res@t.com")
+async def test_reserve_juz(client, db):
+    tok = await register_and_login(client, "q_res@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"])
 
@@ -112,10 +112,10 @@ async def test_reserve_juz(client):
 
 
 @pytest.mark.asyncio
-async def test_reserve_already_taken_rejected(client):
+async def test_reserve_already_taken_rejected(client, db):
     """Réserver un juz déjà pris par quelqu'un d'autre : 409."""
-    tok_a = await register_and_login(client, "q_tak_a@t.com")
-    tok_b = await register_and_login(client, "q_tak_b@t.com")
+    tok_a = await register_and_login(client, "q_tak_a@t.com", db=db)
+    tok_b = await register_and_login(client, "q_tak_b@t.com", db=db)
     comm = await create_community(client, tok_a)
     await join_community(client, tok_b, comm["invitation_code"])
     sess = await create_quran_session(client, tok_a, comm["id"])
@@ -140,9 +140,9 @@ async def test_reserve_already_taken_rejected(client):
 
 
 @pytest.mark.asyncio
-async def test_reserve_invalid_juz_id(client):
+async def test_reserve_invalid_juz_id(client, db):
     """Juz ID inexistant dans la session : 404."""
-    tok = await register_and_login(client, "q_bad@t.com")
+    tok = await register_and_login(client, "q_bad@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"])
     import uuid
@@ -159,8 +159,8 @@ async def test_reserve_invalid_juz_id(client):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_release_juz(client):
-    tok = await register_and_login(client, "q_rel@t.com")
+async def test_release_juz(client, db):
+    tok = await register_and_login(client, "q_rel@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"])
 
@@ -187,10 +187,10 @@ async def test_release_juz(client):
 
 
 @pytest.mark.asyncio
-async def test_release_other_user_juz_forbidden(client):
+async def test_release_other_user_juz_forbidden(client, db):
     """On ne peut pas libérer le juz d'un autre membre."""
-    tok_a = await register_and_login(client, "q_rela@t.com")
-    tok_b = await register_and_login(client, "q_relb@t.com")
+    tok_a = await register_and_login(client, "q_rela@t.com", db=db)
+    tok_b = await register_and_login(client, "q_relb@t.com", db=db)
     comm = await create_community(client, tok_a)
     await join_community(client, tok_b, comm["invitation_code"])
     sess = await create_quran_session(client, tok_a, comm["id"])
@@ -213,9 +213,9 @@ async def test_release_other_user_juz_forbidden(client):
 
 
 @pytest.mark.asyncio
-async def test_release_completed_juz_resets_completion(client):
+async def test_release_completed_juz_resets_completion(client, db):
     """Libérer un juz complété le remet à zéro (completed=False, user_id=None)."""
-    tok = await register_and_login(client, "q_relc@t.com")
+    tok = await register_and_login(client, "q_relc@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"])
 
@@ -249,8 +249,8 @@ async def test_release_completed_juz_resets_completion(client):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_complete_juz(client):
-    tok = await register_and_login(client, "q_comp@t.com")
+async def test_complete_juz(client, db):
+    tok = await register_and_login(client, "q_comp@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"])
 
@@ -279,9 +279,9 @@ async def test_complete_juz(client):
 
 
 @pytest.mark.asyncio
-async def test_complete_other_user_juz_forbidden(client):
-    tok_a = await register_and_login(client, "q_compa@t.com")
-    tok_b = await register_and_login(client, "q_compb@t.com")
+async def test_complete_other_user_juz_forbidden(client, db):
+    tok_a = await register_and_login(client, "q_compa@t.com", db=db)
+    tok_b = await register_and_login(client, "q_compb@t.com", db=db)
     comm = await create_community(client, tok_a)
     await join_community(client, tok_b, comm["invitation_code"])
     sess = await create_quran_session(client, tok_a, comm["id"])
@@ -307,9 +307,9 @@ async def test_complete_other_user_juz_forbidden(client):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_quran_target_count_update_blocked(client):
+async def test_quran_target_count_update_blocked(client, db):
     """PATCH /sessions/{id} ne doit pas accepter target_count pour une session Quran."""
-    tok = await register_and_login(client, "q_upd@t.com")
+    tok = await register_and_login(client, "q_upd@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"])
 
@@ -327,9 +327,9 @@ async def test_quran_target_count_update_blocked(client):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_delete_quran_session_cascade(client):
+async def test_delete_quran_session_cascade(client, db):
     """Supprimer une session Quran supprime aussi ses juz_assignments."""
-    tok = await register_and_login(client, "q_del@t.com")
+    tok = await register_and_login(client, "q_del@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"], khatm_repetitions=2)
 
@@ -357,11 +357,11 @@ async def test_delete_quran_session_cascade(client):
     ),
     strict=False,
 )
-async def test_concurrent_juz_reserve_conflict(client):
+async def test_concurrent_juz_reserve_conflict(client, db):
     """2 users tentent de réserver le même juz simultanément — 1 doit échouer."""
-    tok_admin = await register_and_login(client, "qc_admin@t.com")
-    tok_a = await register_and_login(client, "qc_a@t.com")
-    tok_b = await register_and_login(client, "qc_b@t.com")
+    tok_admin = await register_and_login(client, "qc_admin@t.com", db=db)
+    tok_a = await register_and_login(client, "qc_a@t.com", db=db)
+    tok_b = await register_and_login(client, "qc_b@t.com", db=db)
     comm = await create_community(client, tok_admin)
     await join_community(client, tok_a, comm["invitation_code"])
     await join_community(client, tok_b, comm["invitation_code"])
@@ -387,9 +387,9 @@ async def test_concurrent_juz_reserve_conflict(client):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_uncomplete_juz(client):
+async def test_uncomplete_juz(client, db):
     """Décomplét er un juz réservé et complété → 200, completed=False, user_id inchangé."""
-    tok = await register_and_login(client, "q_unc@t.com")
+    tok = await register_and_login(client, "q_unc@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"])
 
@@ -427,10 +427,10 @@ async def test_uncomplete_juz(client):
 
 
 @pytest.mark.asyncio
-async def test_uncomplete_other_user_juz_forbidden(client):
+async def test_uncomplete_other_user_juz_forbidden(client, db):
     """Décomplét er le juz d'un autre → 403."""
-    tok_a = await register_and_login(client, "q_unca@t.com")
-    tok_b = await register_and_login(client, "q_uncb@t.com")
+    tok_a = await register_and_login(client, "q_unca@t.com", db=db)
+    tok_b = await register_and_login(client, "q_uncb@t.com", db=db)
     comm = await create_community(client, tok_a)
     await join_community(client, tok_b, comm["invitation_code"])
     sess = await create_quran_session(client, tok_a, comm["id"])
@@ -458,9 +458,9 @@ async def test_uncomplete_other_user_juz_forbidden(client):
 
 
 @pytest.mark.asyncio
-async def test_uncomplete_non_completed_juz_rejected(client):
+async def test_uncomplete_non_completed_juz_rejected(client, db):
     """Décomplét er un juz non complété → 400."""
-    tok = await register_and_login(client, "q_unc_nc@t.com")
+    tok = await register_and_login(client, "q_unc_nc@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_quran_session(client, tok, comm["id"])
 
@@ -483,9 +483,9 @@ async def test_uncomplete_non_completed_juz_rejected(client):
 
 
 @pytest.mark.asyncio
-async def test_uncomplete_on_non_quran_session_rejected(client):
+async def test_uncomplete_on_non_quran_session_rejected(client, db):
     """Uncomplete sur session non-Quran → 400."""
-    tok = await register_and_login(client, "q_unc_nq@t.com")
+    tok = await register_and_login(client, "q_unc_nq@t.com", db=db)
     comm = await create_community(client, tok)
     # Créer une session Wird
     import uuid as _uuid
@@ -502,3 +502,4 @@ async def test_uncomplete_on_non_quran_session_rejected(client):
         headers=auth(tok),
     )
     assert resp.status_code == 400
+

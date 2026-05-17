@@ -1,12 +1,12 @@
-import pytest
+﻿import pytest
 
 from tests.helpers import auth, create_community, create_session, join_community, register_and_login
 
 
 @pytest.mark.asyncio
-async def test_create_session_admin_only(client):
-    tok_admin = await register_and_login(client, "s_admin@t.com")
-    tok_member = await register_and_login(client, "s_member@t.com")
+async def test_create_session_admin_only(client, db):
+    tok_admin = await register_and_login(client, "s_admin@t.com", db=db)
+    tok_member = await register_and_login(client, "s_member@t.com", db=db)
     comm = await create_community(client, tok_admin)
     await join_community(client, tok_member, comm["invitation_code"])
 
@@ -29,8 +29,8 @@ async def test_create_session_admin_only(client):
 
 
 @pytest.mark.asyncio
-async def test_objectif_zero_rejected(client):
-    tok = await register_and_login(client, "s_zero@t.com")
+async def test_objectif_zero_rejected(client, db):
+    tok = await register_and_login(client, "s_zero@t.com", db=db)
     comm = await create_community(client, tok)
     resp = await client.post(
         f"/api/v1/communities/{comm['id']}/sessions",
@@ -41,8 +41,8 @@ async def test_objectif_zero_rejected(client):
 
 
 @pytest.mark.asyncio
-async def test_create_druss_session(client):
-    tok = await register_and_login(client, "s_druss@t.com")
+async def test_create_druss_session(client, db):
+    tok = await register_and_login(client, "s_druss@t.com", db=db)
     comm = await create_community(client, tok)
     resp = await client.post(
         f"/api/v1/communities/{comm['id']}/sessions",
@@ -63,9 +63,9 @@ async def test_create_druss_session(client):
 
 
 @pytest.mark.asyncio
-async def test_over_reservation_blocked(client):
-    tok_a = await register_and_login(client, "s_alice@t.com")
-    tok_b = await register_and_login(client, "s_bob@t.com")
+async def test_over_reservation_blocked(client, db):
+    tok_a = await register_and_login(client, "s_alice@t.com", db=db)
+    tok_b = await register_and_login(client, "s_bob@t.com", db=db)
     comm = await create_community(client, tok_a)
     await join_community(client, tok_b, comm["invitation_code"])
     sess = await create_session(client, tok_a, comm["id"], target_count=1000)
@@ -81,8 +81,8 @@ async def test_over_reservation_blocked(client):
 
 
 @pytest.mark.asyncio
-async def test_reserve_replaces_not_adds(client):
-    tok = await register_and_login(client, "s_replace@t.com")
+async def test_reserve_replaces_not_adds(client, db):
+    tok = await register_and_login(client, "s_replace@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"], target_count=1000)
 
@@ -94,8 +94,8 @@ async def test_reserve_replaces_not_adds(client):
 
 
 @pytest.mark.asyncio
-async def test_progress_exceeds_reserve_blocked(client):
-    tok = await register_and_login(client, "s_prog@t.com")
+async def test_progress_exceeds_reserve_blocked(client, db):
+    tok = await register_and_login(client, "s_prog@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"], target_count=1000)
 
@@ -109,8 +109,8 @@ async def test_progress_exceeds_reserve_blocked(client):
 
 
 @pytest.mark.asyncio
-async def test_progress_without_reserve(client):
-    tok = await register_and_login(client, "s_noreserve@t.com")
+async def test_progress_without_reserve(client, db):
+    tok = await register_and_login(client, "s_noreserve@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"])
 
@@ -119,9 +119,9 @@ async def test_progress_without_reserve(client):
 
 
 @pytest.mark.asyncio
-async def test_session_detail_aggregation(client):
-    tok_a = await register_and_login(client, "s_agg_a@t.com")
-    tok_b = await register_and_login(client, "s_agg_b@t.com")
+async def test_session_detail_aggregation(client, db):
+    tok_a = await register_and_login(client, "s_agg_a@t.com", db=db)
+    tok_b = await register_and_login(client, "s_agg_b@t.com", db=db)
     comm = await create_community(client, tok_a)
     await join_community(client, tok_b, comm["invitation_code"])
     sess = await create_session(client, tok_a, comm["id"], target_count=1000)
@@ -144,8 +144,8 @@ async def test_session_detail_aggregation(client):
 
 
 @pytest.mark.asyncio
-async def test_close_session(client):
-    tok = await register_and_login(client, "s_close@t.com")
+async def test_close_session(client, db):
+    tok = await register_and_login(client, "s_close@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"])
 
@@ -158,8 +158,8 @@ async def test_close_session(client):
 
 
 @pytest.mark.asyncio
-async def test_reserve_on_closed_session(client):
-    tok = await register_and_login(client, "s_closed@t.com")
+async def test_reserve_on_closed_session(client, db):
+    tok = await register_and_login(client, "s_closed@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"])
     await client.post(f"/api/v1/sessions/{sess['id']}/close", headers=auth(tok))
@@ -169,8 +169,8 @@ async def test_reserve_on_closed_session(client):
 
 
 @pytest.mark.asyncio
-async def test_reduce_reserve_caps_progress(client):
-    tok = await register_and_login(client, "s_cap@t.com")
+async def test_reduce_reserve_caps_progress(client, db):
+    tok = await register_and_login(client, "s_cap@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"], target_count=1000)
     sid = sess["id"]
@@ -186,8 +186,8 @@ async def test_reduce_reserve_caps_progress(client):
 
 
 @pytest.mark.asyncio
-async def test_update_session_objectif_below_reserve(client):
-    tok = await register_and_login(client, "s_upd@t.com")
+async def test_update_session_objectif_below_reserve(client, db):
+    tok = await register_and_login(client, "s_upd@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"], target_count=1000)
 
@@ -202,9 +202,9 @@ async def test_update_session_objectif_below_reserve(client):
 
 
 @pytest.mark.asyncio
-async def test_reserve_quran_rejected_on_contribution_endpoint(client):
+async def test_reserve_quran_rejected_on_contribution_endpoint(client, db):
     """/reserve doit rejeter les sessions Coran avec 400."""
-    tok = await register_and_login(client, "s_qrej@t.com")
+    tok = await register_and_login(client, "s_qrej@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await client.post(
         f"/api/v1/communities/{comm['id']}/sessions",
@@ -223,9 +223,9 @@ async def test_reserve_quran_rejected_on_contribution_endpoint(client):
 
 
 @pytest.mark.asyncio
-async def test_progress_quran_rejected_on_contribution_endpoint(client):
+async def test_progress_quran_rejected_on_contribution_endpoint(client, db):
     """PATCH /progress doit rejeter les sessions Coran avec 400."""
-    tok = await register_and_login(client, "s_qprog@t.com")
+    tok = await register_and_login(client, "s_qprog@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await client.post(
         f"/api/v1/communities/{comm['id']}/sessions",
@@ -244,8 +244,8 @@ async def test_progress_quran_rejected_on_contribution_endpoint(client):
 
 
 @pytest.mark.asyncio
-async def test_leave_community_sole_admin_blocked(client):
-    tok = await register_and_login(client, "s_leave@t.com")
+async def test_leave_community_sole_admin_blocked(client, db):
+    tok = await register_and_login(client, "s_leave@t.com", db=db)
     comm = await create_community(client, tok)
 
     resp = await client.post(f"/api/v1/communities/{comm['id']}/leave", headers=auth(tok))
@@ -254,9 +254,9 @@ async def test_leave_community_sole_admin_blocked(client):
 
 
 @pytest.mark.asyncio
-async def test_leave_community_as_member(client):
-    tok_admin = await register_and_login(client, "s_la@t.com")
-    tok_member = await register_and_login(client, "s_lm@t.com")
+async def test_leave_community_as_member(client, db):
+    tok_admin = await register_and_login(client, "s_la@t.com", db=db)
+    tok_member = await register_and_login(client, "s_lm@t.com", db=db)
     comm = await create_community(client, tok_admin)
     await join_community(client, tok_member, comm["invitation_code"])
 
@@ -265,9 +265,9 @@ async def test_leave_community_as_member(client):
 
 
 @pytest.mark.asyncio
-async def test_delete_session_admin_only(client):
-    tok_admin = await register_and_login(client, "s_del_admin@t.com")
-    tok_member = await register_and_login(client, "s_del_member@t.com")
+async def test_delete_session_admin_only(client, db):
+    tok_admin = await register_and_login(client, "s_del_admin@t.com", db=db)
+    tok_member = await register_and_login(client, "s_del_member@t.com", db=db)
     comm = await create_community(client, tok_admin)
     await join_community(client, tok_member, comm["invitation_code"])
     sess = await create_session(client, tok_admin, comm["id"])
@@ -283,8 +283,8 @@ async def test_delete_session_admin_only(client):
 
 
 @pytest.mark.asyncio
-async def test_delete_session_cascade(client):
-    tok = await register_and_login(client, "s_del_cascade@t.com")
+async def test_delete_session_cascade(client, db):
+    tok = await register_and_login(client, "s_del_cascade@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"], target_count=1000)
 
@@ -298,9 +298,9 @@ async def test_delete_session_cascade(client):
 
 
 @pytest.mark.asyncio
-async def test_update_community_admin_only(client):
-    tok_admin = await register_and_login(client, "s_upd_comm_admin@t.com")
-    tok_member = await register_and_login(client, "s_upd_comm_member@t.com")
+async def test_update_community_admin_only(client, db):
+    tok_admin = await register_and_login(client, "s_upd_comm_admin@t.com", db=db)
+    tok_member = await register_and_login(client, "s_upd_comm_member@t.com", db=db)
     comm = await create_community(client, tok_admin, name="Communauté initiale")
     await join_community(client, tok_member, comm["invitation_code"])
 
@@ -320,3 +320,4 @@ async def test_update_community_admin_only(client):
     data = resp.json()
     assert data["name"] == "Nouveau nom"
     assert data["description"] == "Nouvelle description"
+

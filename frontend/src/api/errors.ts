@@ -1,21 +1,14 @@
+import type { EmailNotVerifiedDetail } from './types'
+
 interface AxiosError {
-  // présent si la requête a été émise mais aucune réponse reçue (erreur réseau)
   request?: unknown
-  // présent si le serveur a répondu
   response?: {
     status?: number
-    data?: { detail?: string | Array<{ msg?: string }> }
+    data?: { detail?: string | object | Array<{ msg?: string }> }
   }
   message?: string
 }
 
-/**
- * Extrait un message lisible depuis une erreur Axios.
- * - Pas de réponse du serveur → message "impossible de contacter le serveur"
- * - response.data.detail string → message du backend
- * - response.data.detail tableau (Pydantic 422) → premier message
- * - Sinon → fallback fourni
- */
 export function parseApiError(err: unknown, fallback: string): string {
   const e = err as AxiosError
 
@@ -32,4 +25,20 @@ export function parseApiError(err: unknown, fallback: string): string {
   }
 
   return fallback
+}
+
+export function parseEmailNotVerified(err: unknown): EmailNotVerifiedDetail | null {
+  const e = err as AxiosError
+  if (e?.response?.status !== 403) return null
+
+  const detail = e?.response?.data?.detail
+  if (
+    detail &&
+    typeof detail === 'object' &&
+    !Array.isArray(detail) &&
+    (detail as EmailNotVerifiedDetail).code === 'EMAIL_NOT_VERIFIED'
+  ) {
+    return detail as EmailNotVerifiedDetail
+  }
+  return null
 }

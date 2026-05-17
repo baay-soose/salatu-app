@@ -12,7 +12,13 @@ class Settings(BaseSettings):
 
     # Liste d'origines autorisées séparées par des virgules
     # Ex : "http://localhost:5173,https://niyya.app"
-    CORS_ORIGINS: str = "http://localhost:5173"
+    CORS_ORIGINS: str = "http://localhost:5174"
+
+    # Email (Resend)
+    RESEND_API_KEY: str = ""
+    EMAIL_FROM: str = "noreply@salatu.app"
+    EMAIL_FROM_NAME: str = "Salatu"
+    FRONTEND_URL: str = "http://localhost:5174"
 
     @property
     def cors_origins_list(self) -> list[str]:

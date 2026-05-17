@@ -16,7 +16,9 @@ const schema = z
     email: z.string().email('Adresse email invalide'),
     password: z
       .string()
-      .min(8, 'Le mot de passe doit contenir au moins 8 caractères'),
+      .min(8, 'Le mot de passe doit contenir au moins 8 caractères')
+      .refine((v) => /[a-zA-Z]/.test(v), 'Le mot de passe doit contenir au moins une lettre')
+      .refine((v) => /[0-9]/.test(v), 'Le mot de passe doit contenir au moins un chiffre'),
     confirm: z.string(),
   })
   .refine((d) => d.password === d.confirm, {
@@ -47,9 +49,8 @@ export default function RegisterPage() {
         email: data.email,
         password: data.password,
       })
-      // toast succès et toast erreur gérés dans useAuth → onSuccess / onError
     } catch {
-      // empêche l'unhandled promise rejection, le toast est déjà affiché
+      // toast erreur géré dans useAuth → onError
     }
   }
 
@@ -101,7 +102,7 @@ export default function RegisterPage() {
               <Input
                 id="password"
                 type="password"
-                placeholder="Au moins 8 caractères"
+                placeholder="Au moins 8 caractères (lettres et chiffres)"
                 autoComplete="new-password"
                 {...register('password')}
               />

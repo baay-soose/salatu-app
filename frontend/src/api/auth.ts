@@ -14,4 +14,14 @@ export const authApi = {
       .then((r) => r.data),
 
   me: () => apiClient.get<User>('/auth/me').then((r) => r.data),
+
+  verifyEmail: (token: string) =>
+    apiClient
+      .post<TokenPair>(`/auth/verify-email?token=${encodeURIComponent(token)}`)
+      .then((r) => r.data),
+
+  resendVerification: (email: string) =>
+    apiClient
+      .post<{ message: string }>('/auth/resend-verification', { email })
+      .then((r) => r.data),
 }

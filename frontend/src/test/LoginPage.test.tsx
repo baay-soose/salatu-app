@@ -15,6 +15,7 @@ vi.mock('@/api/auth', () => ({
   authApi: {
     login: vi.fn(),
     me: vi.fn().mockRejectedValue(new Error('Not authenticated')),
+    resendVerification: vi.fn().mockResolvedValue({ message: 'ok' }),
   },
 }))
 
@@ -66,7 +67,6 @@ describe('LoginPage', () => {
 
   it('affiche le message du backend si credentials incorrects', async () => {
     const { authApi } = await import('@/api/auth')
-    // Simule une 401 avec le message du backend
     vi.mocked(authApi.login).mockRejectedValueOnce({
       response: { status: 401, data: { detail: 'Email ou mot de passe incorrect' } },
     })
@@ -81,7 +81,6 @@ describe('LoginPage', () => {
 
   it("affiche 'impossible de contacter le serveur' sur erreur réseau", async () => {
     const { authApi } = await import('@/api/auth')
-    // Simule une erreur réseau Axios : request défini, response absent
     vi.mocked(authApi.login).mockRejectedValueOnce({
       request: new XMLHttpRequest(),
       response: undefined,
@@ -109,6 +108,7 @@ describe('LoginPage', () => {
       id: '1',
       email: 'test@test.com',
       full_name: 'Test User',
+      email_verified: true,
       created_at: new Date().toISOString(),
     })
 
@@ -117,6 +117,60 @@ describe('LoginPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Dashboard')).toBeInTheDocument()
+    })
+  })
+
+  it('affiche la bannière amber si email non vérifié (403 EMAIL_NOT_VERIFIED)', async () => {
+    const { authApi } = await import('@/api/auth')
+    vi.mocked(authApi.login).mockRejectedValueOnce({
+      response: {
+        status: 403,
+        data: {
+          detail: {
+            code: 'EMAIL_NOT_VERIFIED',
+            message: 'Vérifiez votre email',
+            email: 'unverified@test.com',
+          },
+        },
+      },
+    })
+
+    renderLogin()
+    await submitLogin('unverified@test.com', 'Password1')
+
+    await waitFor(() => {
+      expect(screen.getByText(/email non vérifié/i)).toBeInTheDocument()
+      expect(screen.getByText(/unverified@test\.com/)).toBeInTheDocument()
+    })
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('le bouton "Renvoyer le lien" appelle resendVerification', async () => {
+    const { authApi } = await import('@/api/auth')
+    vi.mocked(authApi.login).mockRejectedValueOnce({
+      response: {
+        status: 403,
+        data: {
+          detail: {
+            code: 'EMAIL_NOT_VERIFIED',
+            message: 'Vérifiez votre email',
+            email: 'unverified@test.com',
+          },
+        },
+      },
+    })
+
+    renderLogin()
+    await submitLogin('unverified@test.com', 'Password1')
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /renvoyer le lien/i })).toBeInTheDocument()
+    })
+
+    await userEvent.click(screen.getByRole('button', { name: /renvoyer le lien/i }))
+
+    await waitFor(() => {
+      expect(authApi.resendVerification).toHaveBeenCalledWith('unverified@test.com')
     })
   })
 })

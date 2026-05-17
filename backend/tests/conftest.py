@@ -1,7 +1,7 @@
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401 — enregistre tous les modèles
@@ -34,9 +34,12 @@ async def engine():
 
 
 @pytest_asyncio.fixture
-async def client(engine):
-    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+async def session_factory(engine):
+    return async_sessionmaker(engine, expire_on_commit=False)
 
+
+@pytest_asyncio.fixture
+async def client(engine, session_factory):
     async def override_get_db():
         async with session_factory() as session:
             yield session
@@ -45,3 +48,9 @@ async def client(engine):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
+
+
+@pytest_asyncio.fixture
+async def db(session_factory) -> AsyncSession:
+    async with session_factory() as session:
+        yield session

@@ -1,4 +1,4 @@
-"""
+﻿"""
 Test de concurrence sur POST /sessions/{id}/reserve.
 
 Note : SELECT FOR UPDATE est silencieusement ignoré par SQLite (aiosqlite).
@@ -23,10 +23,10 @@ from tests.helpers import auth, create_community, create_session, join_community
     ),
     strict=False,
 )
-async def test_concurrent_reserve_does_not_exceed_objectif(client):
-    tok_admin = await register_and_login(client, "conc_admin@t.com")
-    tok_a = await register_and_login(client, "conc_a@t.com")
-    tok_b = await register_and_login(client, "conc_b@t.com")
+async def test_concurrent_reserve_does_not_exceed_objectif(client, db):
+    tok_admin = await register_and_login(client, "conc_admin@t.com", db=db)
+    tok_a = await register_and_login(client, "conc_a@t.com", db=db)
+    tok_b = await register_and_login(client, "conc_b@t.com", db=db)
 
     comm = await create_community(client, tok_admin)
     await join_community(client, tok_a, comm["invitation_code"])
@@ -56,11 +56,11 @@ async def test_concurrent_reserve_does_not_exceed_objectif(client):
 
 
 @pytest.mark.asyncio
-async def test_concurrent_reserve_exact_fill(client):
+async def test_concurrent_reserve_exact_fill(client, db):
     """Deux réservations qui s'additionnent exactement à l'objectif doivent toutes réussir."""
-    tok_admin = await register_and_login(client, "conc2_admin@t.com")
-    tok_a = await register_and_login(client, "conc2_a@t.com")
-    tok_b = await register_and_login(client, "conc2_b@t.com")
+    tok_admin = await register_and_login(client, "conc2_admin@t.com", db=db)
+    tok_a = await register_and_login(client, "conc2_a@t.com", db=db)
+    tok_b = await register_and_login(client, "conc2_b@t.com", db=db)
 
     comm = await create_community(client, tok_admin)
     await join_community(client, tok_a, comm["invitation_code"])
@@ -82,3 +82,4 @@ async def test_concurrent_reserve_exact_fill(client):
 
     resp = await client.get(f"/api/v1/sessions/{sid}", headers=auth(tok_admin))
     assert resp.json()["total_pledged"] == 1000
+

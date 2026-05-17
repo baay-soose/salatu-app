@@ -1,9 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
+import { authApi } from '@/api/auth'
+import { parseEmailNotVerified } from '@/api/errors'
 import { Logo } from '@/components/branding/Logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +23,8 @@ type FormValues = z.infer<typeof schema>
 export default function LoginPage() {
   const navigate = useNavigate()
   const { login, loginPending, isAuthenticated } = useAuth()
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
+  const [resendPending, setResendPending] = useState(false)
 
   const {
     register,
@@ -34,8 +39,24 @@ export default function LoginPage() {
   const onSubmit = async (data: FormValues) => {
     try {
       await login(data)
+    } catch (err) {
+      const notVerified = parseEmailNotVerified(err)
+      if (notVerified) {
+        setUnverifiedEmail(notVerified.email)
+      }
+    }
+  }
+
+  const handleResend = async () => {
+    if (!unverifiedEmail) return
+    setResendPending(true)
+    try {
+      await authApi.resendVerification(unverifiedEmail)
+      toast.success('Email de vérification renvoyé !')
     } catch {
-      // toast d'erreur géré dans useAuth → onError
+      toast.error('Impossible de renvoyer le lien, réessayez plus tard.')
+    } finally {
+      setResendPending(false)
     }
   }
 
@@ -46,6 +67,24 @@ export default function LoginPage() {
           <Logo size={48} showText />
           <p className="text-sm text-muted-foreground mt-2">Vos intentions collectives, en un seul endroit</p>
         </div>
+
+        {unverifiedEmail && (
+          <div className="w-full max-w-sm mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <p className="font-medium mb-1">Email non vérifié</p>
+            <p className="text-amber-700 mb-2">
+              Vérifiez votre boîte mail ({unverifiedEmail}) et cliquez sur le lien de confirmation.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-amber-300 text-amber-800 hover:bg-amber-100"
+              onClick={handleResend}
+              disabled={resendPending}
+            >
+              {resendPending ? 'Envoi…' : 'Renvoyer le lien'}
+            </Button>
+          </div>
+        )}
 
       <Card className="w-full max-w-sm shadow-sm">
         <CardHeader className="space-y-1">

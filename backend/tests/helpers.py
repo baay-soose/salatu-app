@@ -1,13 +1,30 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from httpx import AsyncClient
 
+from app.models.user import User
 
-async def register_and_login(client: AsyncClient, email: str, name: str = "") -> str:
+
+async def register_and_login(
+    client: AsyncClient,
+    email: str,
+    name: str = "",
+    db: AsyncSession | None = None,
+) -> str:
     name = name or email.split("@")[0].capitalize()
     await client.post("/api/v1/auth/register", json={
         "email": email,
         "full_name": name,
         "password": "motdepasse123",
     })
+
+    if db is not None:
+        result = await db.execute(select(User).where(User.email == email))
+        user = result.scalar_one_or_none()
+        if user:
+            user.email_verified = True
+            await db.commit()
+
     resp = await client.post("/api/v1/auth/login", json={
         "email": email,
         "password": "motdepasse123",

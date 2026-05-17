@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { authApi } from '@/api/auth'
 import { clearTokens, saveTokens } from '@/api/client'
-import { parseApiError } from '@/api/errors'
+import { parseApiError, parseEmailNotVerified } from '@/api/errors'
 import type { LoginRequest, RegisterRequest } from '@/api/types'
 
 export function useAuth() {
@@ -28,18 +28,15 @@ export function useAuth() {
       navigate('/')
     },
     onError: (err) => {
+      if (parseEmailNotVerified(err)) return
       toast.error(parseApiError(err, 'Email ou mot de passe incorrect'))
     },
   })
 
   const registerMutation = useMutation({
     mutationFn: (data: RegisterRequest) => authApi.register(data),
-    onSuccess: async (_user, vars) => {
-      const tokens = await authApi.login({ email: vars.email, password: vars.password })
-      saveTokens(tokens)
-      queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
-      toast.success('Compte créé avec succès !')
-      navigate('/')
+    onSuccess: (_user, vars) => {
+      navigate('/check-email', { state: { email: vars.email } })
     },
     onError: (err) => {
       toast.error(parseApiError(err, 'Impossible de créer le compte'))

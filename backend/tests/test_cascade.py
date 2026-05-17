@@ -1,4 +1,4 @@
-"""
+﻿"""
 Test de cascade : Community → CommunityMember + PrayerSession → Contribution.
 La suppression d'une Community via DELETE /communities/{id} doit tout éliminer.
 """
@@ -15,10 +15,10 @@ from tests.helpers import auth, create_community, create_session, join_community
 
 
 @pytest.mark.asyncio
-async def test_cascade_delete_community(client, engine):
-    tok_admin = await register_and_login(client, "cas_admin@t.com")
-    tok_b = await register_and_login(client, "cas_b@t.com")
-    tok_c = await register_and_login(client, "cas_c@t.com")
+async def test_cascade_delete_community(client, engine, db):
+    tok_admin = await register_and_login(client, "cas_admin@t.com", db=db)
+    tok_b = await register_and_login(client, "cas_b@t.com", db=db)
+    tok_c = await register_and_login(client, "cas_c@t.com", db=db)
 
     comm = await create_community(client, tok_admin, name="Cascade Community")
     comm_id = comm["id"]
@@ -66,3 +66,4 @@ async def test_cascade_delete_community(client, engine):
             select(Contribution).where(Contribution.session_id.in_(sess_ids))
         )).scalars().all()
         assert len(contribs) == 0, f"Des contributions subsistent : {len(contribs)}"
+

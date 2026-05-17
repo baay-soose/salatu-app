@@ -1,4 +1,4 @@
-import pytest
+﻿import pytest
 
 from tests.helpers import auth, create_community, create_session, join_community, register_and_login
 
@@ -22,9 +22,9 @@ async def _add_pledge(client, session_id: str, additional: int, token: str):
 
 
 @pytest.mark.asyncio
-async def test_add_pledge_increases_reserved_count(client):
+async def test_add_pledge_increases_reserved_count(client, db):
     """Ajouter à la pledge augmente reserved_count sans écraser completed_count."""
-    tok = await register_and_login(client, "ap_ok@t.com")
+    tok = await register_and_login(client, "ap_ok@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"], target_count=1000)
 
@@ -39,9 +39,9 @@ async def test_add_pledge_increases_reserved_count(client):
 
 
 @pytest.mark.asyncio
-async def test_add_pledge_without_prior_contribution_rejected(client):
+async def test_add_pledge_without_prior_contribution_rejected(client, db):
     """Sans engagement initial, l'ajout retourne 400."""
-    tok = await register_and_login(client, "ap_nopledge@t.com")
+    tok = await register_and_login(client, "ap_nopledge@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"], target_count=500)
 
@@ -51,10 +51,10 @@ async def test_add_pledge_without_prior_contribution_rejected(client):
 
 
 @pytest.mark.asyncio
-async def test_add_pledge_exceeds_available_rejected(client):
+async def test_add_pledge_exceeds_available_rejected(client, db):
     """Dépasser l'objectif communautaire retourne 400 avec le restant dispo."""
-    tok_a = await register_and_login(client, "ap_exceeda@t.com")
-    tok_b = await register_and_login(client, "ap_exceexb@t.com")
+    tok_a = await register_and_login(client, "ap_exceeda@t.com", db=db)
+    tok_b = await register_and_login(client, "ap_exceexb@t.com", db=db)
     comm = await create_community(client, tok_a)
     await join_community(client, tok_b, comm["invitation_code"])
     sess = await create_session(client, tok_a, comm["id"], target_count=1000)
@@ -71,9 +71,9 @@ async def test_add_pledge_exceeds_available_rejected(client):
 
 
 @pytest.mark.asyncio
-async def test_add_pledge_negative_count_rejected(client):
+async def test_add_pledge_negative_count_rejected(client, db):
     """additional_count <= 0 est rejeté par la validation Pydantic (422)."""
-    tok = await register_and_login(client, "ap_neg@t.com")
+    tok = await register_and_login(client, "ap_neg@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"], target_count=500)
     await _reserve(client, sess["id"], 100, tok)
@@ -83,9 +83,9 @@ async def test_add_pledge_negative_count_rejected(client):
 
 
 @pytest.mark.asyncio
-async def test_add_pledge_quran_session_rejected(client):
+async def test_add_pledge_quran_session_rejected(client, db):
     """L'endpoint est réservé aux sessions Druss/Wird."""
-    tok = await register_and_login(client, "ap_quran@t.com")
+    tok = await register_and_login(client, "ap_quran@t.com", db=db)
     comm = await create_community(client, tok)
     resp = await client.post(
         f"/api/v1/communities/{comm['id']}/sessions",
@@ -101,9 +101,9 @@ async def test_add_pledge_quran_session_rejected(client):
 
 
 @pytest.mark.asyncio
-async def test_add_pledge_inactive_session_rejected(client):
+async def test_add_pledge_inactive_session_rejected(client, db):
     """Impossible d'ajouter à une session clôturée."""
-    tok = await register_and_login(client, "ap_inactive@t.com")
+    tok = await register_and_login(client, "ap_inactive@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"], target_count=500)
     await _reserve(client, sess["id"], 100, tok)
@@ -114,3 +114,4 @@ async def test_add_pledge_inactive_session_rejected(client):
     resp = await _add_pledge(client, sess["id"], 50, tok)
     assert resp.status_code == 400
     assert "non active" in resp.json()["detail"]
+

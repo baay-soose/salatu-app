@@ -5,6 +5,8 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
 import LoginPage from '@/pages/LoginPage'
 import RegisterPage from '@/pages/RegisterPage'
+import CheckEmailPage from '@/pages/CheckEmailPage'
+import VerifyEmailPage from '@/pages/VerifyEmailPage'
 import DashboardPage from '@/pages/DashboardPage'
 import CommunityDetailPage from '@/pages/CommunityDetailPage'
 import SessionDetailPage from '@/pages/SessionDetailPage'
@@ -26,6 +28,8 @@ export default function App() {
           {/* Routes publiques */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/check-email" element={<CheckEmailPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
 
           {/* Routes protégées — partagent AppLayout (header + Outlet) */}
           <Route element={<ProtectedRoute />}>

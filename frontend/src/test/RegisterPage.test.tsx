@@ -31,11 +31,20 @@ function renderRegister() {
       <MemoryRouter initialEntries={['/register']}>
         <Routes>
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/check-email" element={<div>CheckEmail</div>} />
           <Route path="/" element={<div>Dashboard</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   )
+}
+
+async function fillAndSubmit(password: string, confirm?: string) {
+  await userEvent.type(screen.getByLabelText(/nom complet/i), 'Fatou Diallo')
+  await userEvent.type(screen.getByLabelText(/email/i), 'fatou@test.com')
+  await userEvent.type(screen.getByLabelText(/^mot de passe/i), password)
+  await userEvent.type(screen.getByLabelText(/confirmer/i), confirm ?? password)
+  await userEvent.click(screen.getByRole('button', { name: /s'inscrire/i }))
 }
 
 describe('RegisterPage — validation formulaire', () => {
@@ -46,27 +55,51 @@ describe('RegisterPage — validation formulaire', () => {
 
   it('affiche une erreur si le mot de passe est trop court', async () => {
     renderRegister()
-    await userEvent.type(screen.getByLabelText(/nom complet/i), 'Fatou Diallo')
-    await userEvent.type(screen.getByLabelText(/email/i), 'fatou@test.com')
-    await userEvent.type(screen.getByLabelText(/^mot de passe/i), 'court')
-    await userEvent.type(screen.getByLabelText(/confirmer/i), 'court')
-    await userEvent.click(screen.getByRole('button', { name: /s'inscrire/i }))
-
+    await fillAndSubmit('abc1')
     await waitFor(() => {
       expect(screen.getByText(/au moins 8 caractères/i)).toBeInTheDocument()
     })
   })
 
+  it('affiche une erreur si le mot de passe ne contient pas de lettre', async () => {
+    renderRegister()
+    await fillAndSubmit('12345678')
+    await waitFor(() => {
+      expect(screen.getByText(/au moins une lettre/i)).toBeInTheDocument()
+    })
+  })
+
+  it('affiche une erreur si le mot de passe ne contient pas de chiffre', async () => {
+    renderRegister()
+    await fillAndSubmit('motdepasse')
+    await waitFor(() => {
+      expect(screen.getByText(/au moins un chiffre/i)).toBeInTheDocument()
+    })
+  })
+
   it("affiche une erreur si les mots de passe ne correspondent pas", async () => {
     renderRegister()
-    await userEvent.type(screen.getByLabelText(/nom complet/i), 'Fatou Diallo')
-    await userEvent.type(screen.getByLabelText(/email/i), 'fatou@test.com')
-    await userEvent.type(screen.getByLabelText(/^mot de passe/i), 'motdepasse1')
-    await userEvent.type(screen.getByLabelText(/confirmer/i), 'motdepasse2')
-    await userEvent.click(screen.getByRole('button', { name: /s'inscrire/i }))
-
+    await fillAndSubmit('motdepasse1', 'motdepasse2')
     await waitFor(() => {
       expect(screen.getByText(/ne correspondent pas/i)).toBeInTheDocument()
+    })
+  })
+
+  it('redirige vers /check-email après inscription réussie', async () => {
+    const { authApi } = await import('@/api/auth')
+    vi.mocked(authApi.register).mockResolvedValueOnce({
+      id: '1',
+      email: 'fatou@test.com',
+      full_name: 'Fatou Diallo',
+      email_verified: false,
+      created_at: new Date().toISOString(),
+    })
+
+    renderRegister()
+    await fillAndSubmit('motdepasse1')
+
+    await waitFor(() => {
+      expect(screen.getByText('CheckEmail')).toBeInTheDocument()
     })
   })
 })
