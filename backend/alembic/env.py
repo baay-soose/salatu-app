@@ -17,19 +17,28 @@ from app.db.session import Base  # noqa: E402
 import app.models  # noqa: E402, F401 — enregistre tous les modèles
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
-database_url = os.getenv("DATABASE_URL")
-if database_url:
-    # Convertir postgres:// → postgresql:// (cas Heroku legacy)
-    if database_url.startswith("postgres://"):
-        database_url = database_url.replace("postgres://", "postgresql://", 1)
+
+
+def get_alembic_database_url() -> str:
+    """Détermine l'URL de la base pour Alembic.
     
-    # Pour Alembic (synchrone), on retire +asyncpg si présent
-    # Alembic utilise psycopg2, pas asyncpg
-    if "+asyncpg" in database_url:
-        database_url = database_url.replace("+asyncpg", "", 1)
+    - En local (dev) : utilise settings.DATABASE_URL depuis .env
+    - En prod (Railway) : utilise os.getenv("DATABASE_URL") et adapte le format
+    """
+    railway_url = os.getenv("DATABASE_URL")
+    if railway_url:
+        if railway_url.startswith("postgres://"):
+            railway_url = railway_url.replace("postgres://", "postgresql://", 1)
+        
+        if railway_url.startswith("postgresql://") and "+asyncpg" not in railway_url:
+            railway_url = railway_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+        
+        return railway_url
     
-    config.set_main_option("sqlalchemy.url", database_url)
+    return settings.DATABASE_URL
+
+
+config.set_main_option("sqlalchemy.url", get_alembic_database_url())
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -54,7 +63,7 @@ def do_run_migrations(connection: Connection) -> None:
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
-        render_as_batch=True,  # Requis pour modifier les FK sous SQLite
+        render_as_batch=True,
     )
     with context.begin_transaction():
         context.run_migrations()
