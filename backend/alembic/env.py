@@ -18,6 +18,18 @@ import app.models  # noqa: E402, F401 — enregistre tous les modèles
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+database_url = os.getenv("DATABASE_URL")
+if database_url:
+    # Convertir postgres:// → postgresql:// (cas Heroku legacy)
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    
+    # Pour Alembic (synchrone), on retire +asyncpg si présent
+    # Alembic utilise psycopg2, pas asyncpg
+    if "+asyncpg" in database_url:
+        database_url = database_url.replace("+asyncpg", "", 1)
+    
+    config.set_main_option("sqlalchemy.url", database_url)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
