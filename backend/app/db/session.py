@@ -1,21 +1,21 @@
-from sqlalchemy import event
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase
-
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from app.core.config import settings
 
-engine = create_async_engine(settings.DATABASE_URL, echo=False)
+
+def get_database_url() -> str:
+    """Adapte l'URL DATABASE_URL pour SQLAlchemy async.
+    Railway fournit postgresql://, mais on a besoin de postgresql+asyncpg://
+    SQLite local marche déjà avec sqlite+aiosqlite:// (pas de transformation).
+    """
+    url = settings.DATABASE_URL
+    
+    if url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    elif url.startswith("postgres://"):  # Heroku-style legacy
+        url = url.replace("postgres://", "postgresql+asyncpg://", 1)
+    
+    return url
+
+
+engine = create_async_engine(get_database_url(), echo=False)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
-
-
-# Active les FK en SQLite (ignoré silencieusement par les autres dialectes)
-@event.listens_for(engine.sync_engine, "connect")
-def _set_sqlite_pragma(dbapi_connection, _connection_record):
-    if "sqlite" in settings.DATABASE_URL:
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
-
-
-class Base(DeclarativeBase):
-    pass
