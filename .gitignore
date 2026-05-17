@@ -33,3 +33,8 @@ frontend/.env.local
 .idea/
 .DS_Store
 Thumbs.db
+
+# Database files
+backend/*.db
+backend/*.db.backup*
+backend/*.db-journal
