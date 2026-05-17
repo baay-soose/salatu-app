@@ -137,8 +137,8 @@ async def test_verify_email_marks_user_verified(client, db):
 
 
 @pytest.mark.asyncio
-async def test_verify_email_token_used_twice_rejected(client, db):
-    """Un token déjà utilisé renvoie 400."""
+async def test_verify_email_token_used_twice_idempotent(client, db):
+    """Un token déjà utilisé renvoie 200 si l'utilisateur est vérifié (idempotent)."""
     with patch("app.api.v1.endpoints.auth.send_verification_email"):
         await client.post("/api/v1/auth/register", json=REGISTER_PAYLOAD)
 
@@ -146,7 +146,8 @@ async def test_verify_email_token_used_twice_rejected(client, db):
     await client.post(f"/api/v1/auth/verify-email?token={token}")
 
     resp = await client.post(f"/api/v1/auth/verify-email?token={token}")
-    assert resp.status_code == 400
+    assert resp.status_code == 200
+    assert "access_token" in resp.json()
 
 
 @pytest.mark.asyncio

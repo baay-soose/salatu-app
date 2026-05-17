@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams, Link, useNavigate } from 'react-router-dom'
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react'
 import { authApi } from '@/api/auth'
@@ -13,8 +13,13 @@ export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const [state, setState] = useState<State>('loading')
+  // Guard against React StrictMode double-invocation (preserves ref across remount)
+  const calledRef = useRef(false)
 
   useEffect(() => {
+    if (calledRef.current) return
+    calledRef.current = true
+
     const token = searchParams.get('token')
     if (!token) {
       setState('error')

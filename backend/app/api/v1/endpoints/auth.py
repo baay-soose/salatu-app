@@ -95,7 +95,21 @@ async def verify_email(db: DBSession, token: str = Query(...)):
     )
     token_obj = result.scalar_one_or_none()
 
-    if not token_obj or not token_obj.is_valid:
+    if not token_obj:
+        raise invalid_exc
+
+    # Idempotent: if already used but user is verified, return a fresh JWT
+    if token_obj.used:
+        result = await db.execute(select(User).where(User.id == token_obj.user_id))
+        user = result.scalar_one_or_none()
+        if user and user.email_verified:
+            return Token(
+                access_token=create_access_token(user.id),
+                refresh_token=create_refresh_token(user.id),
+            )
+        raise invalid_exc
+
+    if not token_obj.is_valid:
         raise invalid_exc
 
     result = await db.execute(select(User).where(User.id == token_obj.user_id))
