@@ -1,10 +1,16 @@
+import logging
+
 import resend
 
 from app.core.config import settings
 
+logger = logging.getLogger(__name__)
+
 
 def send_verification_email(to_email: str, full_name: str, token: str) -> None:
     if not settings.RESEND_API_KEY:
+        verify_url = f"{settings.FRONTEND_URL}/verify-email?token={token}"
+        logger.info("RESEND_API_KEY not set — verification link: %s", verify_url)
         return
 
     resend.api_key = settings.RESEND_API_KEY
@@ -38,11 +44,21 @@ def send_verification_email(to_email: str, full_name: str, token: str) -> None:
 </html>
 """
 
-    resend.Emails.send(
-        {
-            "from": f"{settings.EMAIL_FROM_NAME} <{settings.EMAIL_FROM}>",
-            "to": [to_email],
-            "subject": "Vérifiez votre adresse email — Salatu",
-            "html": html_body,
-        }
-    )
+    try:
+        resend.Emails.send(
+            {
+                "from": f"{settings.EMAIL_FROM_NAME} <{settings.EMAIL_FROM}>",
+                "to": [to_email],
+                "subject": "Vérifiez votre adresse email — Salatu",
+                "html": html_body,
+            }
+        )
+    except Exception as exc:
+        verify_url = f"{settings.FRONTEND_URL}/verify-email?token={token}"
+        logger.warning(
+            "Failed to send verification email to %s (%s). "
+            "In development, use this link directly: %s",
+            to_email,
+            exc,
+            verify_url,
+        )
