@@ -24,4 +24,19 @@ export const authApi = {
     apiClient
       .post<{ message: string }>('/auth/resend-verification', { email })
       .then((r) => r.data),
+
+  forgotPassword: (email: string) =>
+    apiClient
+      .post<{ message: string }>('/auth/forgot-password', { email })
+      .then((r) => r.data),
+
+  verifyResetToken: (token: string) =>
+    apiClient
+      .get<{ valid: boolean }>(`/auth/reset-password/verify-token?token=${encodeURIComponent(token)}`)
+      .then((r) => r.data),
+
+  resetPassword: (token: string, new_password: string) =>
+    apiClient
+      .post<TokenPair>('/auth/reset-password', { token, new_password })
+      .then((r) => r.data),
 }

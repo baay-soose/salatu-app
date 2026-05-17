@@ -18,18 +18,30 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 
 def create_access_token(subject: Any) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     return jwt.encode(
-        {"sub": str(subject), "exp": expire, "type": "access"},
+        {
+            "sub": str(subject),
+            "type": "access",
+            "iat": int(now.timestamp()),
+            "exp": expire,
+        },
         settings.SECRET_KEY,
         algorithm=settings.ALGORITHM,
     )
 
 
 def create_refresh_token(subject: Any) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     return jwt.encode(
-        {"sub": str(subject), "exp": expire, "type": "refresh"},
+        {
+            "sub": str(subject),
+            "type": "refresh",
+            "iat": int(now.timestamp()),
+            "exp": expire,
+        },
         settings.SECRET_KEY,
         algorithm=settings.ALGORITHM,
     )

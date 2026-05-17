@@ -127,6 +127,9 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" disabled={loginPending}>
               {loginPending ? 'Connexion…' : 'Se connecter'}
             </Button>
+            <Link to="/forgot-password" className="text-sm text-muted-foreground hover:underline">
+              Mot de passe oublié ?
+            </Link>
             <p className="text-sm text-muted-foreground">
               Pas encore de compte ?{' '}
               <Link to="/register" className="text-emerald-700 hover:underline font-medium">

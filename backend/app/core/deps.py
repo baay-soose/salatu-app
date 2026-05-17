@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from typing import Annotated, AsyncGenerator
 
 from fastapi import Depends, HTTPException, status
@@ -43,6 +44,20 @@ async def get_current_user(
     user = result.scalar_one_or_none()
     if user is None:
         raise credentials_exception
+
+    jwt_issued_at = payload.get("iat")
+    if jwt_issued_at and user.password_changed_at:
+        issued_dt = datetime.fromtimestamp(jwt_issued_at, tz=timezone.utc)
+        pca = user.password_changed_at
+        if pca.tzinfo is None:
+            pca = pca.replace(tzinfo=timezone.utc)
+        if issued_dt < pca:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session invalidée, veuillez vous reconnecter",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
     return user
 
 
