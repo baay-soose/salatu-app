@@ -24,3 +24,6 @@ export function initials(name: string): string {
     .join('')
     .toUpperCase()
 }
+
+/** Alias for initials — used in UserMenu / AccountSheet components. */
+export const getInitials = initials

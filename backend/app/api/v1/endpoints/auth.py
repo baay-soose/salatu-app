@@ -19,7 +19,15 @@ from app.models.email_verification_token import EmailVerificationToken
 from app.models.password_reset_token import PasswordResetToken
 from app.models.user import User
 from app.schemas.token import RefreshRequest, Token
-from app.schemas.user import ForgotPasswordRequest, ResetPasswordRequest, UserCreate, UserLogin, UserRead
+from app.schemas.user import (
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
+    UserCreate,
+    UserLogin,
+    UserRead,
+    UserUpdateProfile,
+)
 from app.services.email_service import send_password_reset_email, send_verification_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -278,3 +286,40 @@ async def reset_password(request: Request, payload: ResetPasswordRequest, db: DB
 @router.get("/me", response_model=UserRead)
 async def me(current_user: CurrentUser):
     return current_user
+
+
+@router.patch("/me", response_model=UserRead)
+async def update_my_profile(
+    payload: UserUpdateProfile,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    if payload.full_name is not None:
+        current_user.full_name = payload.full_name.strip()
+    await db.commit()
+    await db.refresh(current_user)
+    return current_user
+
+
+@router.post("/me/change-password", status_code=status.HTTP_200_OK)
+@limiter.limit("5/hour")
+async def change_password(
+    request: Request,
+    payload: ChangePasswordRequest,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Mot de passe actuel incorrect",
+        )
+    if verify_password(payload.new_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Le nouveau mot de passe doit être différent de l'actuel",
+        )
+    current_user.password_hash = hash_password(payload.new_password)
+    current_user.password_changed_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"message": "Mot de passe modifié avec succès. Vous allez être déconnecté."}

@@ -39,4 +39,12 @@ export const authApi = {
     apiClient
       .post<TokenPair>('/auth/reset-password', { token, new_password })
       .then((r) => r.data),
+
+  updateProfile: (payload: { full_name?: string }) =>
+    apiClient.patch<User>('/auth/me', payload).then((r) => r.data),
+
+  changePassword: (current_password: string, new_password: string) =>
+    apiClient
+      .post<{ message: string }>('/auth/me/change-password', { current_password, new_password })
+      .then((r) => r.data),
 }
