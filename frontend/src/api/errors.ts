@@ -27,6 +27,10 @@ export function parseApiError(err: unknown, fallback: string): string {
   return fallback
 }
 
+export function isRateLimitError(err: unknown): boolean {
+  return (err as AxiosError)?.response?.status === 429
+}
+
 export function parseEmailNotVerified(err: unknown): EmailNotVerifiedDetail | null {
   const e = err as AxiosError
   if (e?.response?.status !== 403) return null

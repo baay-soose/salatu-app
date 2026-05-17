@@ -1,3 +1,4 @@
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
@@ -6,6 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401 — enregistre tous les modèles
 from app.core.deps import get_db
+from app.core.rate_limit import limiter
 from app.db.session import Base
 from app.main import app
 
@@ -54,3 +56,11 @@ async def client(engine, session_factory):
 async def db(session_factory) -> AsyncSession:
     async with session_factory() as session:
         yield session
+
+
+@pytest.fixture(autouse=True)
+def disable_rate_limiting():
+    """Disable rate limiting for all tests by default."""
+    limiter.enabled = False
+    yield
+    limiter.enabled = True

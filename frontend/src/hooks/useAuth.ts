@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { authApi } from '@/api/auth'
 import { clearTokens, saveTokens } from '@/api/client'
-import { parseApiError, parseEmailNotVerified } from '@/api/errors'
+import { isRateLimitError, parseApiError, parseEmailNotVerified } from '@/api/errors'
 import type { LoginRequest, RegisterRequest } from '@/api/types'
 
 export function useAuth() {
@@ -29,6 +29,7 @@ export function useAuth() {
     },
     onError: (err) => {
       if (parseEmailNotVerified(err)) return
+      if (isRateLimitError(err)) return  // global interceptor already showed the toast
       toast.error(parseApiError(err, 'Email ou mot de passe incorrect'))
     },
   })

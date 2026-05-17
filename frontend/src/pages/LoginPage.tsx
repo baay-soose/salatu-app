@@ -25,6 +25,7 @@ export default function LoginPage() {
   const { login, loginPending, isAuthenticated } = useAuth()
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const [resendPending, setResendPending] = useState(false)
+  const [rateLimited, setRateLimited] = useState<{ retryAfter: number } | null>(null)
 
   const {
     register,
@@ -37,12 +38,19 @@ export default function LoginPage() {
   }, [isAuthenticated, navigate])
 
   const onSubmit = async (data: FormValues) => {
+    setRateLimited(null)
     try {
       await login(data)
     } catch (err) {
       const notVerified = parseEmailNotVerified(err)
       if (notVerified) {
         setUnverifiedEmail(notVerified.email)
+        return
+      }
+      const e = err as { response?: { status?: number; data?: { detail?: { retry_after_seconds?: number } } } }
+      if (e?.response?.status === 429) {
+        const retryAfter = e.response?.data?.detail?.retry_after_seconds ?? 900
+        setRateLimited({ retryAfter })
       }
     }
   }
@@ -83,6 +91,23 @@ export default function LoginPage() {
             >
               {resendPending ? 'Envoi…' : 'Renvoyer le lien'}
             </Button>
+          </div>
+        )}
+
+        {rateLimited && (
+          <div className="w-full max-w-sm mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+            <p className="font-medium mb-1">Trop de tentatives</p>
+            <p className="text-red-800 mt-1">
+              Pour des raisons de sécurité, vous devez patienter{' '}
+              {Math.ceil(rateLimited.retryAfter / 60)} minutes avant de réessayer.
+            </p>
+            <p className="text-xs text-red-700 mt-2">
+              Si vous avez oublié votre mot de passe, utilisez{' '}
+              <Link to="/forgot-password" className="underline font-medium">
+                la récupération
+              </Link>
+              .
+            </p>
           </div>
         )}
 

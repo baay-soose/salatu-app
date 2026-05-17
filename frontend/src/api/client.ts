@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { toast } from 'sonner'
 import type { TokenPair } from './types'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1'
@@ -35,6 +36,17 @@ function processQueue(error: unknown, token: string | null) {
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
+    if (error.response?.status === 429) {
+      const detail = error.response.data?.detail
+      const retryAfter: number = detail?.retry_after_seconds ?? 60
+      const minutes = Math.ceil(retryAfter / 60)
+      toast.error(
+        `Trop de tentatives. Veuillez patienter ${minutes > 1 ? `${minutes} minutes` : '1 minute'} avant de réessayer.`,
+        { duration: 5000 },
+      )
+      return Promise.reject(error)
+    }
+
     const originalRequest = error.config
 
     if (error.response?.status !== 401 || originalRequest._retry) {

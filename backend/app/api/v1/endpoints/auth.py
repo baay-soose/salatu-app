@@ -1,12 +1,13 @@
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, status
 from jose import JWTError
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 
 from app.core.deps import CurrentUser, DBSession
+from app.core.rate_limit import limiter
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -29,7 +30,8 @@ class ResendVerificationRequest(BaseModel):
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
-async def register(payload: UserCreate, background_tasks: BackgroundTasks, db: DBSession):
+@limiter.limit("3/hour")
+async def register(request: Request, payload: UserCreate, background_tasks: BackgroundTasks, db: DBSession):
     result = await db.execute(select(User).where(User.email == payload.email))
     if result.scalar_one_or_none():
         raise HTTPException(
@@ -59,7 +61,8 @@ async def register(payload: UserCreate, background_tasks: BackgroundTasks, db: D
 
 
 @router.post("/login", response_model=Token)
-async def login(payload: UserLogin, db: DBSession):
+@limiter.limit("10/15 minutes")
+async def login(request: Request, payload: UserLogin, db: DBSession):
     result = await db.execute(select(User).where(User.email == payload.email))
     user = result.scalar_one_or_none()
     if not user or not verify_password(payload.password, user.password_hash):
@@ -130,7 +133,9 @@ async def verify_email(db: DBSession, token: str = Query(...)):
 
 
 @router.post("/resend-verification", status_code=status.HTTP_200_OK)
+@limiter.limit("3/hour")
 async def resend_verification(
+    request: Request,
     payload: ResendVerificationRequest,
     background_tasks: BackgroundTasks,
     db: DBSession,
@@ -176,7 +181,9 @@ async def refresh(payload: RefreshRequest, db: DBSession):
 
 
 @router.post("/forgot-password", status_code=status.HTTP_200_OK)
+@limiter.limit("3/hour")
 async def forgot_password(
+    request: Request,
     payload: ForgotPasswordRequest,
     background_tasks: BackgroundTasks,
     db: DBSession,
@@ -224,7 +231,8 @@ async def verify_reset_token(db: DBSession, token: str = Query(...)):
 
 
 @router.post("/reset-password", response_model=Token)
-async def reset_password(payload: ResetPasswordRequest, db: DBSession):
+@limiter.limit("5/hour")
+async def reset_password(request: Request, payload: ResetPasswordRequest, db: DBSession):
     invalid_exc = HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
         detail="Lien de réinitialisation invalide ou expiré",
