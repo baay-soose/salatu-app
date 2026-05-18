@@ -50,7 +50,7 @@ describe('ProtectedRoute', () => {
   it("affiche le contenu si un token et un utilisateur valide", async () => {
     const { authApi } = await import('@/api/auth')
     vi.mocked(authApi.me).mockResolvedValueOnce({
-      id: '1', email: 'a@b.com', full_name: 'Alice', created_at: new Date().toISOString(),
+      id: '1', email: 'a@b.com', full_name: 'Alice', email_verified: true, created_at: new Date().toISOString(),
     })
 
     renderWithRoute(true, '/protected')

@@ -32,11 +32,11 @@ import { Input } from '@/components/ui/input'
 const schema = z
   .object({
     session_type: z.enum(['quran', 'druss', 'wird'] as const, {
-      required_error: 'Choisissez un type de session',
+      error: 'Choisissez un type de session',
     }),
     title: z.string().min(3, 'Titre trop court (3 caractères minimum)').max(100),
     khatm_repetitions: z
-      .number({ invalid_type_error: 'Nombre entier requis' })
+      .number({ error: 'Nombre entier requis' })
       .int()
       .min(1)
       .max(100)
@@ -44,7 +44,7 @@ const schema = z
     preset: z.string().optional(),
     content_name_custom: z.string().optional(),
     target_count: z
-      .number({ invalid_type_error: 'Objectif requis' })
+      .number({ error: 'Objectif requis' })
       .int()
       .min(1)
       .optional(),

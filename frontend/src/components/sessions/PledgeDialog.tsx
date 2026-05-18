@@ -28,7 +28,7 @@ interface Props {
 function buildSchema(available: number) {
   return z.object({
     count: z
-      .number({ invalid_type_error: 'Entrez un nombre' })
+      .number({ error: 'Entrez un nombre' })
       .int('Nombre entier requis')
       .min(1, 'Engagement minimum : 1')
       .max(available, `Il reste ${available.toLocaleString()} disponible(s)`),

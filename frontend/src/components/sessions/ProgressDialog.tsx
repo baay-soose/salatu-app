@@ -29,7 +29,7 @@ interface Props {
 function buildSchema(pledged: number) {
   return z.object({
     completed_count: z
-      .number({ invalid_type_error: 'Entrez un nombre' })
+      .number({ error: 'Entrez un nombre' })
       .int('Nombre entier requis')
       .min(0, 'La progression ne peut pas être négative')
       .max(pledged, `Maximum : ${pledged.toLocaleString()} (votre engagement)`),
@@ -85,21 +85,18 @@ export function ProgressDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
             <div className="flex gap-2">
-              {QUICK_FRACTIONS.map((f) => {
-                const val = Math.round(pledged * f)
-                return (
-                  <Button
-                    key={f}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 text-xs"
-                    onClick={() => setQuick(f)}
-                  >
-                    {Math.round(f * 100)}%
-                  </Button>
-                )
-              })}
+              {QUICK_FRACTIONS.map((f) => (
+                <Button
+                  key={f}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 text-xs"
+                  onClick={() => setQuick(f)}
+                >
+                  {Math.round(f * 100)}%
+                </Button>
+              ))}
             </div>
 
             <FormField

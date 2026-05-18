@@ -112,9 +112,9 @@ describe('MembersSheet', () => {
       ...COMMUNITY,
       name: 'Club Test',
       members: [
-        { user_id: 'u3', full_name: 'Zineb Sy', role: 'membre', joined_at: new Date().toISOString() },
-        { user_id: 'u2', full_name: 'Moussa Traore', role: 'membre', joined_at: new Date().toISOString() },
-        { user_id: 'u1', full_name: 'Fatou Sall', role: 'admin', joined_at: new Date().toISOString() },
+        { user_id: 'u3', full_name: 'Zineb Sy', role: 'membre' as const, joined_at: new Date().toISOString() },
+        { user_id: 'u2', full_name: 'Moussa Traore', role: 'membre' as const, joined_at: new Date().toISOString() },
+        { user_id: 'u1', full_name: 'Fatou Sall', role: 'admin' as const, joined_at: new Date().toISOString() },
       ],
     }
     render(

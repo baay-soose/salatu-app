@@ -1,10 +1,10 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
-import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { toast } from 'sonner'
 import { getRefetchInterval, usePledge, useUpdateProgress } from '@/hooks/useSessions'
-import type { PrayerSessionDetail } from '@/api/types'
+import type { ContributionRead, PrayerSessionDetail } from '@/api/types'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/api/sessions', () => ({
@@ -33,16 +33,25 @@ describe('getRefetchInterval', () => {
   const base = {
     id: 's1',
     community_id: 'c1',
+    session_type: 'wird',
     title: 'T',
-    prayer_type: 'P',
+    status: 'active',
+    khatm_repetitions: null,
+    content_name: null,
     target_count: 100,
     deadline: null,
     created_by: null,
     created_at: '',
-    total_reserved: 0,
-    total_completed: 0,
+    total_pledged: null,
+    total_completed: null,
     completion_percentage: 0,
     contributions: [],
+    juz_total: null,
+    juz_reserved: null,
+    juz_completed: null,
+    juz_assignments: [],
+    my_contribution: null,
+    my_juz_count: null,
   } satisfies PrayerSessionDetail
 
   it('retourne 5000 pour une session active', () => {
@@ -90,9 +99,10 @@ describe('usePledge', () => {
   it('appelle sessionsApi.reserve avec le bon count', async () => {
     const { sessionsApi } = await import('@/api/sessions')
     vi.mocked(sessionsApi.reserve).mockResolvedValueOnce({
+      id: 'c1', session_id: 'sess-1', user_id: 'u1', updated_at: '',
       reserved_count: 300,
       completed_count: 0,
-    })
+    } satisfies ContributionRead)
 
     const { result } = renderHook(() => usePledge('sess-1'), { wrapper: makeWrapper() })
 
@@ -130,9 +140,10 @@ describe('useUpdateProgress', () => {
   it('appelle sessionsApi.updateProgress avec le bon count', async () => {
     const { sessionsApi } = await import('@/api/sessions')
     vi.mocked(sessionsApi.updateProgress).mockResolvedValueOnce({
+      id: 'c1', session_id: 'sess-1', user_id: 'u1', updated_at: '',
       reserved_count: 400,
       completed_count: 200,
-    })
+    } satisfies ContributionRead)
 
     const { result } = renderHook(() => useUpdateProgress('sess-1'), { wrapper: makeWrapper() })
 

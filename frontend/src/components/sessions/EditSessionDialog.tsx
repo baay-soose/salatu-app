@@ -20,7 +20,7 @@ const schema = z.object({
   title: z.string().min(3, 'Titre requis (3 caractères minimum)').max(255),
   content_name: z.string().min(2, 'Requis').optional(),
   target_count: z
-    .number({ invalid_type_error: 'Objectif requis' })
+    .number({ error: 'Objectif requis' })
     .int('Nombre entier requis')
     .min(1, 'Objectif minimum : 1')
     .optional(),
