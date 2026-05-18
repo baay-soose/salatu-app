@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from sqlalchemy import ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.datetime_utils import utcnow_naive
 from app.db.session import Base
 
 TOKEN_TTL_HOURS = 24
@@ -33,14 +34,11 @@ class PasswordResetToken(Base):
         return cls(
             user_id=user_id,
             token=secrets.token_urlsafe(32),
-            expires_at=datetime.now(timezone.utc) + timedelta(hours=TOKEN_TTL_HOURS),
+            expires_at=utcnow_naive() + timedelta(hours=TOKEN_TTL_HOURS),
         )
 
     @property
     def is_valid(self) -> bool:
         if self.used_at is not None:
             return False
-        expires = self.expires_at
-        if expires.tzinfo is None:
-            expires = expires.replace(tzinfo=timezone.utc)
-        return datetime.now(timezone.utc) < expires
+        return utcnow_naive() < self.expires_at

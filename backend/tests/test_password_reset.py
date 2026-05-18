@@ -1,5 +1,7 @@
 """Tests pour le flow forgot-password / reset-password (Session 15)."""
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
+
+from app.core.datetime_utils import utcnow_naive
 from unittest.mock import patch
 
 import pytest
@@ -204,7 +206,7 @@ async def test_reset_password_expired_token_rejected(client, db):
     expired_token = PasswordResetToken(
         user_id=user.id,
         token="expired-token-abc123",
-        expires_at=datetime.now(timezone.utc) - timedelta(hours=1),
+        expires_at=utcnow_naive() - timedelta(hours=1),
     )
     db.add(expired_token)
     await db.commit()

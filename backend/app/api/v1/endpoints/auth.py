@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from app.core.datetime_utils import utcnow_naive
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, status
 from jose import JWTError
@@ -130,7 +130,7 @@ async def verify_email(db: DBSession, token: str = Query(...)):
         raise invalid_exc
 
     user.email_verified = True
-    user.email_verified_at = datetime.now(timezone.utc)
+    user.email_verified_at = utcnow_naive()
     token_obj.used = True
     await db.commit()
 
@@ -208,7 +208,7 @@ async def forgot_password(
             )
         )
         for old_token in existing.scalars().all():
-            old_token.used_at = datetime.now(timezone.utc)
+            old_token.used_at = utcnow_naive()
 
         token_obj = PasswordResetToken.create_for_user(user.id)
         db.add(token_obj)
@@ -259,7 +259,7 @@ async def reset_password(request: Request, payload: ResetPasswordRequest, db: DB
     if not user:
         raise invalid_exc
 
-    now = datetime.now(timezone.utc)
+    now = utcnow_naive()
     user.password_hash = hash_password(payload.new_password)
     user.password_changed_at = now
     token_obj.used_at = now
@@ -320,6 +320,6 @@ async def change_password(
             detail="Le nouveau mot de passe doit être différent de l'actuel",
         )
     current_user.password_hash = hash_password(payload.new_password)
-    current_user.password_changed_at = datetime.now(timezone.utc)
+    current_user.password_changed_at = utcnow_naive()
     await db.commit()
     return {"message": "Mot de passe modifié avec succès. Vous allez être déconnecté."}

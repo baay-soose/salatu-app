@@ -13,18 +13,18 @@ export function DrussWirdHeader({ session }: DrussWirdHeaderProps) {
 
   return (
     <Card className="overflow-hidden border-emerald-100 bg-gradient-to-br from-emerald-50/50 to-white">
-      <CardContent className="space-y-3 py-8 text-center md:py-12">
+      <CardContent className="space-y-2 py-5 text-center md:py-6">
         <p className="text-xs font-semibold uppercase tracking-widest text-emerald-600">
           {contentLabel}
         </p>
-        <h2 className="text-2xl font-semibold text-emerald-900 md:text-3xl">
+        <h2 className="text-xl font-semibold text-emerald-900 md:text-2xl">
           {session.content_name}
         </h2>
         {arabicText && (
           <p
             lang="ar"
             dir="rtl"
-            className="pt-2 font-arabic text-4xl leading-relaxed text-emerald-700 md:text-5xl"
+            className="pt-1 font-arabic text-3xl leading-relaxed text-emerald-700 md:text-4xl"
           >
             {arabicText}
           </p>

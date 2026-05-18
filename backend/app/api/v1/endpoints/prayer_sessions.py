@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from app.core.datetime_utils import utcnow_naive
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import delete, func, select
@@ -314,7 +314,7 @@ async def reserve_juz(
             },
         )
 
-    now = datetime.now(timezone.utc)
+    now = utcnow_naive()
     for j in juz_list:
         j.user_id = current_user.id
         j.reserved_at = now
@@ -418,7 +418,7 @@ async def complete_juz(
             detail="Vous ne pouvez compléter que vos propres juz",
         )
 
-    now = datetime.now(timezone.utc)
+    now = utcnow_naive()
     for j in juz_list:
         j.completed = True
         j.completed_at = now

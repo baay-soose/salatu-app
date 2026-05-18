@@ -2,6 +2,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Annotated, AsyncGenerator
 
+from app.core.datetime_utils import to_aware_utc
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
@@ -48,9 +50,7 @@ async def get_current_user(
     jwt_issued_at = payload.get("iat")
     if jwt_issued_at and user.password_changed_at:
         issued_dt = datetime.fromtimestamp(jwt_issued_at, tz=timezone.utc)
-        pca = user.password_changed_at
-        if pca.tzinfo is None:
-            pca = pca.replace(tzinfo=timezone.utc)
+        pca = to_aware_utc(user.password_changed_at)
         if issued_dt < pca:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
