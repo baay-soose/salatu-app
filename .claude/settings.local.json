@@ -48,7 +48,25 @@
       "Bash(node scripts/generate-icons.js)",
       "Bash(.venv\\\\Scripts\\\\python.exe -m pytest tests/ -x -q)",
       "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\ndiay\\\\Desktop\\\\salatu-app\\\\backend\\\\app\\\\models\" -File)",
-      "Bash(Select-Object Name)"
+      "Bash(Select-Object Name)",
+      "Bash(.venv/Scripts/npm.cmd run *)",
+      "Bash(npx vitest *)",
+      "Bash(Start-Sleep -Seconds 4)",
+      "Bash(curl -s http://localhost:5173)",
+      "Bash(Select-String \"html\")",
+      "Bash(Select-Object -First 1)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5173)",
+      "Bash(npx shadcn@latest add sheet --yes)",
+      "Bash(Remove-Item *)",
+      "Bash(npx shadcn@latest add dropdown-menu --yes)",
+      "Bash(where pytest *)",
+      "Bash(.venv\\\\Scripts\\\\pytest tests/test_juz_assignments.py -v)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\ndiay\\\\Desktop\\\\salatu-app\\\\backend\\\\tests\" -Recurse)",
+      "PowerShell(Get-ChildItem C:\\\\Users\\\\ndiay\\\\Desktop\\\\salatu-app\\\\backend -Name | Where-Object { $_ -match '\\\\.\\(txt|toml|cfg\\)$' })",
+      "Bash(.\\\\.venv\\\\Scripts\\\\python.exe -m pytest -v --tb=short)",
+      "Read(//mnt/c/Users/ndiay/Desktop/salatu-app/**)",
+      "Bash(./.venv/Scripts/python.exe -m pytest -v --tb=short)",
+      "PowerShell(New-Item *)"
     ]
   }
 }

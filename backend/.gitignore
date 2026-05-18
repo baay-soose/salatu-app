@@ -1,0 +1,5 @@
+
+# Database files
+backend/*.db
+backend/*.db.backup*
+backend/*.db-journal
