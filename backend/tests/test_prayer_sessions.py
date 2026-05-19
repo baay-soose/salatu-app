@@ -101,10 +101,10 @@ async def test_progress_exceeds_reserve_blocked(client, db):
 
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 300}, headers=auth(tok))
 
-    resp = await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 400}, headers=auth(tok))
+    resp = await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 400}, headers=auth(tok))
     assert resp.status_code == 400
 
-    resp = await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 300}, headers=auth(tok))
+    resp = await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 300}, headers=auth(tok))
     assert resp.status_code == 200
 
 
@@ -114,7 +114,7 @@ async def test_progress_without_reserve(client, db):
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"])
 
-    resp = await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 10}, headers=auth(tok))
+    resp = await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 10}, headers=auth(tok))
     assert resp.status_code == 404
 
 
@@ -129,8 +129,8 @@ async def test_session_detail_aggregation(client, db):
 
     await client.post(f"/api/v1/sessions/{sid}/reserve", json={"count": 400}, headers=auth(tok_a))
     await client.post(f"/api/v1/sessions/{sid}/reserve", json={"count": 300}, headers=auth(tok_b))
-    await client.patch(f"/api/v1/sessions/{sid}/progress", json={"completed_count": 200}, headers=auth(tok_a))
-    await client.patch(f"/api/v1/sessions/{sid}/progress", json={"completed_count": 150}, headers=auth(tok_b))
+    await client.patch(f"/api/v1/sessions/{sid}/progress", json={"increment": 200}, headers=auth(tok_a))
+    await client.patch(f"/api/v1/sessions/{sid}/progress", json={"increment": 150}, headers=auth(tok_b))
 
     resp = await client.get(f"/api/v1/sessions/{sid}", headers=auth(tok_a))
     data = resp.json()
@@ -176,7 +176,7 @@ async def test_reduce_reserve_caps_progress(client, db):
     sid = sess["id"]
 
     await client.post(f"/api/v1/sessions/{sid}/reserve", json={"count": 500}, headers=auth(tok))
-    await client.patch(f"/api/v1/sessions/{sid}/progress", json={"completed_count": 400}, headers=auth(tok))
+    await client.patch(f"/api/v1/sessions/{sid}/progress", json={"increment": 400}, headers=auth(tok))
 
     resp = await client.post(f"/api/v1/sessions/{sid}/reserve", json={"count": 300}, headers=auth(tok))
     assert resp.status_code == 200
@@ -236,7 +236,7 @@ async def test_progress_quran_rejected_on_contribution_endpoint(client, db):
 
     resp = await client.patch(
         f"/api/v1/sessions/{sess_id}/progress",
-        json={"completed_count": 5},
+        json={"increment": 5},
         headers=auth(tok),
     )
     assert resp.status_code == 400

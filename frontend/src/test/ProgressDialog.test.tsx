@@ -19,60 +19,87 @@ function renderDialog(pledged = 400, currentCompleted = 100, onSubmit = vi.fn())
 describe('ProgressDialog', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('affiche les boutons de raccourcis (25%, 50%, 75%, 100%)', () => {
+  it('le champ est vide à l\'ouverture (pas pré-rempli avec completed_count)', () => {
+    renderDialog(400, 100)
+    const input = screen.getByRole('spinbutton')
+    expect((input as HTMLInputElement).value).toBe('')
+  })
+
+  it('affiche les raccourcis rapides +10/+50/+100/+500 pour un grand engagement', () => {
+    renderDialog(400)
+    expect(screen.getByRole('button', { name: '+10' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+50' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+100' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+500' })).toBeInTheDocument()
+  })
+
+  it('affiche les raccourcis +1/+5/+10/+25 pour un petit engagement (< 50)', () => {
+    renderDialog(20)
+    expect(screen.getByRole('button', { name: '+1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+5' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+10' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+25' })).toBeInTheDocument()
+  })
+
+  it('cliquer +50 met 50 dans le champ', async () => {
+    renderDialog(400, 0)
+    await userEvent.click(screen.getByRole('button', { name: '+50' }))
+    const input = screen.getByRole('spinbutton')
+    expect(Number((input as HTMLInputElement).value)).toBe(50)
+  })
+
+  it('cliquer +50 puis +100 met 150 dans le champ (cumul)', async () => {
+    renderDialog(400, 0)
+    await userEvent.click(screen.getByRole('button', { name: '+50' }))
+    await userEvent.click(screen.getByRole('button', { name: '+100' }))
+    const input = screen.getByRole('spinbutton')
+    expect(Number((input as HTMLInputElement).value)).toBe(150)
+  })
+
+  it('le +500 est désactivé si l\'incrément dépasserait le remaining', () => {
+    renderDialog(400, 350)  // remaining = 50
+    // +500 would exceed remaining of 50
+    expect(screen.getByRole('button', { name: '+500' })).toBeDisabled()
+  })
+
+  it('l\'incrément est plafonné au remaining quand on saisit trop', async () => {
+    renderDialog(400, 350)  // remaining = 50
+    const input = screen.getByRole('spinbutton')
+    await userEvent.clear(input)
+    await userEvent.type(input, '9999')
+    expect(Number((input as HTMLInputElement).value)).toBe(50)  // clamped
+  })
+
+  it('le live preview "Nouveau total" apparaît quand increment > 0', async () => {
+    renderDialog(6000, 2277)
+    const input = screen.getByRole('spinbutton')
+    await userEvent.type(input, '1915')
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toHaveTextContent('4 192')  // 2277 + 1915 formatted
+    })
+  })
+
+  it('le bouton Confirmer est désactivé quand increment = 0', () => {
     renderDialog()
-    expect(screen.getByRole('button', { name: '25%' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '50%' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '75%' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '100%' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /confirmer/i })).toBeDisabled()
   })
 
-  it('le bouton 100% remplit le champ avec la valeur pledged', async () => {
-    renderDialog(400)
-    await userEvent.click(screen.getByRole('button', { name: '100%' }))
-    const input = screen.getByRole('spinbutton')
-    expect(Number((input as HTMLInputElement).value)).toBe(400)
-  })
-
-  it('le bouton 50% remplit le champ avec la moitié du pledged', async () => {
-    renderDialog(400)
-    await userEvent.click(screen.getByRole('button', { name: '50%' }))
-    const input = screen.getByRole('spinbutton')
-    expect(Number((input as HTMLInputElement).value)).toBe(200)
-  })
-
-  it('affiche une erreur si completed > pledged', async () => {
-    renderDialog(400)
-    const input = screen.getByRole('spinbutton')
-    await userEvent.clear(input)
-    await userEvent.type(input, '500')
-    await userEvent.click(screen.getByRole('button', { name: /confirmer/i }))
-
-    await waitFor(() => {
-      expect(screen.getByText(/400/i)).toBeInTheDocument()
-    })
-  })
-
-  it('ne soumet pas si le champ est vide (validation requise)', async () => {
-    const onSubmit = vi.fn().mockResolvedValue(undefined)
-    renderDialog(400, 100, onSubmit)
-    await userEvent.clear(screen.getByRole('spinbutton'))
-    await userEvent.click(screen.getByRole('button', { name: /confirmer/i }))
-    // Cleared input gives NaN → Zod rejects → onSubmit not called
-    await waitFor(() => expect(onSubmit).not.toHaveBeenCalled(), { timeout: 1500 })
-  })
-
-  it('appelle onSubmit avec la valeur correcte', async () => {
+  it('appelle onSubmit avec l\'incrément (pas le total)', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     renderDialog(400, 100, onSubmit)
 
     const input = screen.getByRole('spinbutton')
-    await userEvent.clear(input)
-    await userEvent.type(input, '200')
+    await userEvent.type(input, '50')
     await userEvent.click(screen.getByRole('button', { name: /confirmer/i }))
 
     await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith(200)
+      expect(onSubmit).toHaveBeenCalledWith(50)  // increment, not total (150)
     })
+  })
+
+  it('affiche les infos engagement et déjà fait', () => {
+    renderDialog(6000, 2277)
+    expect(screen.getByRole('dialog')).toHaveTextContent('6 000')
+    expect(screen.getByRole('dialog')).toHaveTextContent('2 277')
   })
 })

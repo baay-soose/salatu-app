@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { LogOut, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import {
   useCompleteJuz,
@@ -8,7 +8,6 @@ import {
   useUncompleteJuz,
 } from '@/hooks/useSessions'
 import type { PrayerSessionDetail } from '@/api/types'
-import { Button } from '@/components/ui/button'
 import { CountTrigger } from '@/components/shared/CountTrigger'
 import { LeaveSessionDialog } from '@/components/sessions/LeaveSessionDialog'
 import { JuzGrid } from './JuzGrid'
@@ -149,20 +148,6 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
         onClick={() => setParticipantsOpen(true)}
       />
 
-      {showLeaveButton && (
-        <div className="flex justify-center">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setLeaveOpen(true)}
-            className="gap-1.5 text-muted-foreground hover:text-foreground"
-          >
-            <LogOut className="h-4 w-4" />
-            Quitter cette session
-          </Button>
-        </div>
-      )}
-
       <ReservationBar
         count={selectedIds.size}
         isPending={isReserving}
@@ -176,6 +161,14 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
         sessionTitle={session.title}
         assignments={session.juz_assignments}
         currentUserId={user?.id ?? ''}
+        onLeaveSession={
+          showLeaveButton
+            ? () => {
+                setParticipantsOpen(false)
+                setLeaveOpen(true)
+              }
+            : undefined
+        }
       />
 
       <LeaveSessionDialog

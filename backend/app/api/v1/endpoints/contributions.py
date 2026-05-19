@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from app.core.deps import CurrentUser, DBSession
 from app.models.contribution import Contribution
 from app.models.prayer_session import PrayerSession, SessionStatus, SessionType
-from app.schemas.contribution import AddPledgeRequest, ContributionRead, ProgressUpdateRequest, ReserveRequest
+from app.schemas.contribution import AddPledgeRequest, ContributionRead, ProgressIncrementRequest, ReserveRequest
 from app.services.communities import require_membership
 
 router = APIRouter(tags=["contributions"])
@@ -48,15 +48,16 @@ async def reserve(session_id: uuid.UUID, payload: ReserveRequest, db: DBSession,
         )
     )
 
-    existing = await db.scalar(
+    # Only the active contribution counts toward the occupied pool
+    active_contrib = await db.scalar(
         select(Contribution).where(
             Contribution.session_id == session_id,
             Contribution.user_id == current_user.id,
+            Contribution.left_at.is_(None),
         )
     )
 
-    # If existing contribution is active, its reserved_count is already in total_reserved
-    current_user_reserve = existing.reserved_count if existing and existing.left_at is None else 0
+    current_user_reserve = active_contrib.reserved_count if active_contrib else 0
     disponible = session.target_count - total_reserved + current_user_reserve
 
     if payload.count > disponible:
@@ -68,16 +69,14 @@ async def reserve(session_id: uuid.UUID, payload: ReserveRequest, db: DBSession,
             ),
         )
 
-    if existing:
-        if existing.left_at is not None:
-            # Re-engagement after leaving: reactivate the contribution
-            existing.left_at = None
-        existing.reserved_count = payload.count
+    if active_contrib:
+        active_contrib.reserved_count = payload.count
         # Invariant: completed_count cannot exceed reserved_count
-        if existing.completed_count > payload.count:
-            existing.completed_count = payload.count
-        contrib = existing
+        if active_contrib.completed_count > payload.count:
+            active_contrib.completed_count = payload.count
+        contrib = active_contrib
     else:
+        # No active contribution — create new (first-time or re-engagement after leave)
         contrib = Contribution(
             session_id=session_id,
             user_id=current_user.id,
@@ -94,7 +93,7 @@ async def reserve(session_id: uuid.UUID, payload: ReserveRequest, db: DBSession,
 @router.patch("/sessions/{session_id}/progress", response_model=ContributionRead)
 async def update_progress(
     session_id: uuid.UUID,
-    payload: ProgressUpdateRequest,
+    payload: ProgressIncrementRequest,
     db: DBSession,
     current_user: CurrentUser,
 ):
@@ -119,16 +118,17 @@ async def update_progress(
             detail="Aucune réservation trouvée pour cette session",
         )
 
-    if payload.completed_count > contrib.reserved_count:
+    new_completed = contrib.completed_count + payload.increment
+    if new_completed > contrib.reserved_count:
+        remaining = contrib.reserved_count - contrib.completed_count
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                f"completed_count ({payload.completed_count}) "
-                f"> reserved_count ({contrib.reserved_count})"
+                f"Incrément ({payload.increment}) dépasse l'engagement restant ({remaining})"
             ),
         )
 
-    contrib.completed_count = payload.completed_count
+    contrib.completed_count = new_completed
     await db.commit()
     await db.refresh(contrib)
     return contrib

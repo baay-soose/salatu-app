@@ -1,4 +1,5 @@
-import { Check } from 'lucide-react'
+import { Check, LogOut } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import {
   Sheet,
   SheetContent,
@@ -46,6 +47,7 @@ interface QuranParticipantsSheetProps {
   sessionTitle: string
   assignments: JuzAssignmentRead[]
   currentUserId: string
+  onLeaveSession?: () => void
 }
 
 export function QuranParticipantsSheet({
@@ -54,6 +56,7 @@ export function QuranParticipantsSheet({
   sessionTitle,
   assignments,
   currentUserId,
+  onLeaveSession,
 }: QuranParticipantsSheetProps) {
   const participants = aggregateParticipants(assignments)
   const count = participants.length
@@ -118,6 +121,22 @@ export function QuranParticipantsSheet({
         {count > 0 && (
           <div className="mt-4 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
             {totalReserved} juz réservés · {totalCompleted} complétés
+          </div>
+        )}
+
+        {onLeaveSession && (
+          <div className="mt-6 border-t pt-4">
+            <Button
+              variant="ghost"
+              className="w-full gap-1.5 text-muted-foreground hover:bg-destructive/5 hover:text-destructive"
+              onClick={onLeaveSession}
+            >
+              <LogOut className="h-4 w-4" />
+              Quitter cette session
+            </Button>
+            <p className="mt-1.5 text-center text-xs text-muted-foreground">
+              Votre nom restera visible dans l'historique des participants.
+            </p>
           </div>
         )}
       </SheetContent>

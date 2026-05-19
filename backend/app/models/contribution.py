@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index, UniqueConstraint, func
+from sqlalchemy import ForeignKey, Index, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
@@ -12,7 +12,6 @@ from app.db.session import Base
 class Contribution(Base):
     __tablename__ = "contributions"
     __table_args__ = (
-        UniqueConstraint("session_id", "user_id", name="uq_contribution_session_user"),
         Index("ix_contributions_session_id", "session_id"),
     )
 

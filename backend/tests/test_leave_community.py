@@ -177,7 +177,7 @@ async def test_leave_impact_preview_does_not_leave(client, db):
     sess = await create_session(client, tok_admin, comm["id"], target_count=100)
 
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 5}, headers=auth(tok_member))
-    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 5}, headers=auth(tok_member))
+    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 5}, headers=auth(tok_member))
 
     resp = await leave_impact(client, tok_member, comm["id"])
     assert resp.status_code == 200

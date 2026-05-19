@@ -1,3 +1,5 @@
+import { LogOut } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import {
   Sheet,
   SheetContent,
@@ -15,6 +17,7 @@ interface ParticipantsSheetProps {
   contributions: ContributionSummary[]
   pledgeLabel: string
   completeLabel: string
+  onLeaveSession?: () => void
 }
 
 export function ParticipantsSheet({
@@ -24,6 +27,7 @@ export function ParticipantsSheet({
   contributions,
   pledgeLabel,
   completeLabel,
+  onLeaveSession,
 }: ParticipantsSheetProps) {
   const sorted = [...contributions].sort((a, b) => b.completed_count - a.completed_count)
   const count = sorted.length
@@ -54,6 +58,22 @@ export function ParticipantsSheet({
           <p className="mt-2 text-xs text-muted-foreground">
             {pledgeLabel} / {completeLabel}
           </p>
+        )}
+
+        {onLeaveSession && (
+          <div className="mt-6 border-t pt-4">
+            <Button
+              variant="ghost"
+              className="w-full gap-1.5 text-muted-foreground hover:bg-destructive/5 hover:text-destructive"
+              onClick={onLeaveSession}
+            >
+              <LogOut className="h-4 w-4" />
+              Quitter cette session
+            </Button>
+            <p className="mt-1.5 text-center text-xs text-muted-foreground">
+              Votre nom restera visible dans l'historique des participants.
+            </p>
+          </div>
         )}
       </SheetContent>
     </Sheet>

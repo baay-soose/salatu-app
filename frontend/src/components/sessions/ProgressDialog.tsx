@@ -1,19 +1,15 @@
-import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 interface Props {
   open: boolean
@@ -22,21 +18,12 @@ interface Props {
   currentCompleted: number
   isPending: boolean
   unitPlural?: string
-  completeLabel?: string
-  onSubmit: (completedCount: number) => Promise<void>
+  onSubmit: (increment: number) => Promise<void>
 }
 
-function buildSchema(pledged: number) {
-  return z.object({
-    completed_count: z
-      .number({ error: 'Entrez un nombre' })
-      .int('Nombre entier requis')
-      .min(0, 'La progression ne peut pas être négative')
-      .max(pledged, `Maximum : ${pledged.toLocaleString()} (votre engagement)`),
-  })
+function getQuickIncrements(pledged: number): number[] {
+  return pledged < 50 ? [1, 5, 10, 25] : [10, 50, 100, 500]
 }
-
-const QUICK_FRACTIONS = [0.25, 0.5, 0.75, 1]
 
 export function ProgressDialog({
   open,
@@ -45,28 +32,37 @@ export function ProgressDialog({
   currentCompleted,
   isPending,
   unitPlural = 'récitations',
-  completeLabel = 'complété',
   onSubmit,
 }: Props) {
-  const schema = buildSchema(pledged)
-  type FormValues = z.infer<typeof schema>
-
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { completed_count: currentCompleted },
-  })
+  const [increment, setIncrement] = useState(0)
 
   useEffect(() => {
-    if (open) form.reset({ completed_count: currentCompleted })
-  }, [open, currentCompleted, form])
+    if (open) setIncrement(0)
+  }, [open])
 
-  const handleSubmit = async (values: FormValues) => {
-    await onSubmit(values.completed_count)
-    onOpenChange(false)
+  const remaining = pledged - currentCompleted
+  const remainingAfter = remaining - increment
+  const newTotal = currentCompleted + increment
+  const donePct = pledged > 0 ? Math.round((currentCompleted / pledged) * 100) : 0
+  const quickIncrements = getQuickIncrements(pledged)
+
+  const handleQuickAdd = (val: number) => {
+    setIncrement((prev) => Math.min(prev + val, remaining))
   }
 
-  const setQuick = (fraction: number) => {
-    form.setValue('completed_count', Math.round(pledged * fraction), { shouldValidate: true })
+  const handleInputChange = (raw: string) => {
+    const parsed = parseInt(raw, 10)
+    if (isNaN(parsed) || parsed < 0) {
+      setIncrement(0)
+    } else {
+      setIncrement(Math.min(parsed, remaining))
+    }
+  }
+
+  const handleConfirm = async () => {
+    if (increment <= 0 || increment > remaining) return
+    await onSubmit(increment)
+    onOpenChange(false)
   }
 
   return (
@@ -77,63 +73,85 @@ export function ProgressDialog({
             <Check className="h-5 w-5 text-primary" />
             Déclarer ma progression
           </DialogTitle>
-          <DialogDescription>
-            Votre engagement : <strong>{pledged.toLocaleString()}</strong> {unitPlural}.
-          </DialogDescription>
         </DialogHeader>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-            <div className="flex gap-2">
-              {QUICK_FRACTIONS.map((f) => (
+        <div className="space-y-4">
+          <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
+            <p>
+              Votre engagement :{' '}
+              <strong>{pledged.toLocaleString('fr-FR')}</strong> {unitPlural}
+            </p>
+            <p className="text-muted-foreground">
+              Déjà fait :{' '}
+              <strong>{currentCompleted.toLocaleString('fr-FR')}</strong> / {pledged.toLocaleString('fr-FR')} ({donePct}%)
+            </p>
+          </div>
+
+          <div>
+            <Label className="text-sm text-muted-foreground">Ajouter rapidement :</Label>
+            <div className="mt-1.5 flex gap-2">
+              {quickIncrements.map((val) => (
                 <Button
-                  key={f}
+                  key={val}
                   type="button"
                   variant="outline"
                   size="sm"
                   className="flex-1 text-xs"
-                  onClick={() => setQuick(f)}
+                  onClick={() => handleQuickAdd(val)}
+                  disabled={increment + val > remaining}
                 >
-                  {Math.round(f * 100)}%
+                  +{val}
                 </Button>
               ))}
             </div>
+          </div>
 
-            <FormField
-              control={form.control}
-              name="completed_count"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nombre {completeLabel}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={0}
-                      max={pledged}
-                      {...field}
-                      onChange={(e) => field.onChange(e.target.valueAsNumber)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+          <div>
+            <Label htmlFor="increment-input">
+              Combien avez-vous fait depuis la dernière fois ?
+            </Label>
+            <Input
+              id="increment-input"
+              type="number"
+              className="mt-1.5"
+              value={increment || ''}
+              onChange={(e) => handleInputChange(e.target.value)}
+              placeholder="0"
+              min={0}
+              max={remaining}
             />
+          </div>
 
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                disabled={isPending}
-              >
-                Annuler
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? 'Enregistrement…' : 'Confirmer'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+          {increment > 0 && (
+            <div className="rounded-md border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-sm dark:border-emerald-800 dark:bg-emerald-950/20">
+              <p className="font-medium text-emerald-900 dark:text-emerald-300">
+                Nouveau total :{' '}
+                <strong>{newTotal.toLocaleString('fr-FR')}</strong> / {pledged.toLocaleString('fr-FR')}
+              </p>
+              <p className="mt-0.5 text-xs text-emerald-700/80 dark:text-emerald-400/80">
+                Reste après cette déclaration : {remainingAfter.toLocaleString('fr-FR')} {unitPlural}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isPending}
+          >
+            Annuler
+          </Button>
+          <Button
+            type="button"
+            onClick={handleConfirm}
+            disabled={isPending || increment <= 0}
+          >
+            {isPending ? 'Enregistrement…' : 'Confirmer'}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

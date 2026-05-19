@@ -197,9 +197,8 @@ export function MyContributionCard({ session, vocab }: MyContributionCardProps) 
         currentCompleted={completed_count}
         isPending={isUpdating}
         unitPlural={vocab.unitPlural}
-        completeLabel={vocab.completeLabel}
-        onSubmit={async (count) => {
-          await updateProgress(count)
+        onSubmit={async (increment) => {
+          await updateProgress(increment)
         }}
       />
     </>

@@ -33,9 +33,9 @@ export const sessionsApi = {
   reserve: (sessionId: string, count: number): Promise<ContributionRead> =>
     apiClient.post(`/sessions/${sessionId}/reserve`, { count }).then((r) => r.data),
 
-  updateProgress: (sessionId: string, completedCount: number): Promise<ContributionRead> =>
+  updateProgress: (sessionId: string, increment: number): Promise<ContributionRead> =>
     apiClient
-      .patch(`/sessions/${sessionId}/progress`, { completed_count: completedCount })
+      .patch(`/sessions/${sessionId}/progress`, { increment })
       .then((r) => r.data),
 
   reserveJuz: (sessionId: string, juzIds: string[]): Promise<JuzAssignmentRead[]> =>

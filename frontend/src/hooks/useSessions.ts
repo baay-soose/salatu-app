@@ -60,7 +60,7 @@ export function usePledge(sessionId: string) {
 export function useUpdateProgress(sessionId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (completedCount: number) => sessionsApi.updateProgress(sessionId, completedCount),
+    mutationFn: (increment: number) => sessionsApi.updateProgress(sessionId, increment),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['session', sessionId] })
       toast.success("Qu'Allah accepte")

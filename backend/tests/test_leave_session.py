@@ -36,7 +36,7 @@ async def test_druss_leave_sets_left_at_and_preserves_completed(client, db):
                                 session_type="druss", content_name="Tuhfatu")
 
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 50}, headers=auth(tok))
-    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 30}, headers=auth(tok))
+    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 30}, headers=auth(tok))
 
     resp = await leave_session(client, tok, sess["id"])
     assert resp.status_code == 200
@@ -56,7 +56,7 @@ async def test_druss_leave_reduces_pool(client, db):
     sess = await create_session(client, tok_admin, comm["id"], target_count=200)
 
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 80}, headers=auth(tok_admin))
-    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 30}, headers=auth(tok_admin))
+    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 30}, headers=auth(tok_admin))
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 60}, headers=auth(tok_member))
 
     # Admin quitte : libère 80 - 30 = 50
@@ -77,9 +77,9 @@ async def test_druss_leave_total_completed_unchanged(client, db):
     sess = await create_session(client, tok_admin, comm["id"], target_count=200)
 
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 50}, headers=auth(tok_admin))
-    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 30}, headers=auth(tok_admin))
+    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 30}, headers=auth(tok_admin))
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 40}, headers=auth(tok_member))
-    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 20}, headers=auth(tok_member))
+    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 20}, headers=auth(tok_member))
 
     await leave_session(client, tok_admin, sess["id"])
 
@@ -97,7 +97,7 @@ async def test_wird_leave(client, db):
                                 session_type="wird", content_name="SubhanAllah")
 
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 60}, headers=auth(tok))
-    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 10}, headers=auth(tok))
+    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 10}, headers=auth(tok))
 
     resp = await leave_session(client, tok, sess["id"])
     assert resp.status_code == 200
@@ -224,23 +224,23 @@ async def test_leave_session_non_member_403(client, db):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_rejoin_after_leave_druss_preserves_completed(client, db):
-    """Re-engagement après départ Druss : reserved_count remis, completed_count préservé (Option B)."""
+async def test_rejoin_after_leave_druss_creates_new_contribution(client, db):
+    """Re-engagement après départ Druss : nouvelle Contribution créée, completed_count repart à zéro."""
     tok = await register_and_login(client, "ls_r1@t.com", db=db)
     comm = await create_community(client, tok)
     sess = await create_session(client, tok, comm["id"], target_count=200)
 
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 50}, headers=auth(tok))
-    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 30}, headers=auth(tok))
+    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 30}, headers=auth(tok))
 
     await leave_session(client, tok, sess["id"])
 
-    # Re-engagement
+    # Re-engagement → new Contribution starting from zero
     resp = await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 40}, headers=auth(tok))
     assert resp.status_code == 200
     data = resp.json()
     assert data["reserved_count"] == 40
-    assert data["completed_count"] == 30  # historical completed preserved
+    assert data["completed_count"] == 0  # fresh start
 
 
 @pytest.mark.asyncio
@@ -277,7 +277,7 @@ async def test_left_member_still_in_contributions_list(client, db):
     sess = await create_session(client, tok_admin, comm["id"], target_count=100)
 
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 50}, headers=auth(tok_member))
-    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 20}, headers=auth(tok_member))
+    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 20}, headers=auth(tok_member))
 
     await leave_session(client, tok_member, sess["id"])
 
@@ -307,7 +307,7 @@ async def test_leave_session_unblocks_community_leave(client, db):
     sess = await create_session(client, tok_admin, comm["id"], target_count=100)
 
     await client.post(f"/api/v1/sessions/{sess['id']}/reserve", json={"count": 50}, headers=auth(tok_member))
-    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"completed_count": 30}, headers=auth(tok_member))
+    await client.patch(f"/api/v1/sessions/{sess['id']}/progress", json={"increment": 30}, headers=auth(tok_member))
 
     # Community leave blocked
     resp = await client.post(f"/api/v1/communities/{comm['id']}/leave", headers=auth(tok_member))

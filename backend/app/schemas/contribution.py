@@ -15,15 +15,8 @@ class ReserveRequest(BaseModel):
         return v
 
 
-class ProgressUpdateRequest(BaseModel):
-    completed_count: int
-
-    @field_validator("completed_count")
-    @classmethod
-    def count_non_negatif(cls, v: int) -> int:
-        if v < 0:
-            raise ValueError("Le montant doit être positif ou nul")
-        return v
+class ProgressIncrementRequest(BaseModel):
+    increment: int = Field(gt=0, description="Nombre à ajouter au completed_count")
 
 
 class AddPledgeRequest(BaseModel):
