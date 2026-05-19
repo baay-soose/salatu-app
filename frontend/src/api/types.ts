@@ -14,7 +14,7 @@ export interface Community {
   id: string
   name: string
   description: string | null
-  admin_id: string
+  admin_id: string | null
   invitation_code: string
   created_at: string
   current_user_role: MemberRole
@@ -26,6 +26,7 @@ export interface CommunityMember {
   full_name: string
   role: MemberRole
   joined_at: string
+  left_at?: string | null
 }
 
 export interface CommunityDetail extends Community {
@@ -90,6 +91,7 @@ export interface ContributionSummary {
   full_name: string
   reserved_count: number
   completed_count: number
+  left_at?: string | null
 }
 
 export interface JuzAssignmentRead {
@@ -101,6 +103,7 @@ export interface JuzAssignmentRead {
   completed: boolean
   reserved_at: string | null
   completed_at: string | null
+  user_left_at?: string | null
 }
 
 // Lecture — détail
@@ -172,4 +175,34 @@ export interface UpdateSessionRequest {
   content_name?: string
   target_count?: number
   deadline?: string | null
+}
+
+export interface BlockingReservation {
+  session_id: string
+  session_title: string
+  reserved_count: number
+}
+
+export interface SessionImpact {
+  session_id: string
+  session_title: string
+  reserved_count: number
+  completed_count: number
+}
+
+export interface PromotableMember {
+  user_id: string
+  full_name: string
+  joined_at: string
+}
+
+export interface LeaveImpactResponse {
+  can_leave: boolean
+  blocking_reason: 'admin' | 'active_reservations' | null
+  active_reservations: BlockingReservation[]
+  session_impacts: SessionImpact[]
+  is_last_admin: boolean
+  is_last_member: boolean
+  promotable_members: PromotableMember[]
+  community_becomes_inactive: boolean
 }

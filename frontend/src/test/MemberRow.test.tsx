@@ -7,7 +7,11 @@ import type { CommunityMember } from '@/api/types'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 vi.mock('@/api/communities', () => ({
-  communitiesApi: { removeMember: vi.fn() },
+  communitiesApi: {
+    removeMember: vi.fn(),
+    promoteMember: vi.fn(),
+    demoteMember: vi.fn(),
+  },
   extractErrorMessage: vi.fn((_, f) => f),
 }))
 
@@ -35,6 +39,7 @@ function renderRow(props: Partial<Parameters<typeof MemberRow>[0]> = {}) {
           communityId="comm-1"
           currentUserId="admin-1"
           isCurrentUserAdmin={true}
+          adminCount={1}
           {...props}
         />
       </MemoryRouter>
@@ -43,22 +48,22 @@ function renderRow(props: Partial<Parameters<typeof MemberRow>[0]> = {}) {
 }
 
 describe('MemberRow', () => {
-  it('affiche le bouton retirer si admin et pas soi-même', () => {
+  it('affiche le menu d\'actions si admin et pas soi-même', () => {
     renderRow()
-    expect(screen.getByTitle(/retirer moussa/i)).toBeInTheDocument()
+    expect(screen.getByRole('button')).toBeInTheDocument()
   })
 
-  it("cache le bouton retirer si l'utilisateur courant n'est pas admin", () => {
+  it("cache le menu d'actions si l'utilisateur courant n'est pas admin", () => {
     renderRow({ isCurrentUserAdmin: false })
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it("cache le bouton retirer sur soi-même même si admin", () => {
+  it('cache le menu d\'actions sur soi-même même si admin', () => {
     renderRow({ member: ADMIN, currentUserId: 'admin-1' })
-    expect(screen.queryByTitle(/retirer/i)).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('affiche (vous) à côté du nom pour l\'utilisateur courant', () => {
+  it("affiche (vous) à côté du nom pour l'utilisateur courant", () => {
     renderRow({ member: MEMBER, currentUserId: 'member-2' })
     expect(screen.getByText('(vous)')).toBeInTheDocument()
   })

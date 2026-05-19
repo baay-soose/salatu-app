@@ -29,6 +29,7 @@ export function MembersSheet({
     return a.full_name.localeCompare(b.full_name, 'fr')
   })
   const count = sorted.length
+  const adminCount = community.members.filter((m) => m.role === 'admin').length
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -49,6 +50,7 @@ export function MembersSheet({
               communityId={community.id}
               currentUserId={currentUserId}
               isCurrentUserAdmin={isCurrentUserAdmin}
+              adminCount={adminCount}
             />
           ))}
         </div>

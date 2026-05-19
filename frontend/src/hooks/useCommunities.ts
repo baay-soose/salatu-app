@@ -81,12 +81,22 @@ export function useJoinCommunity() {
   })
 }
 
+export function useLeaveImpact(communityId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['communities', communityId, 'leave-impact'],
+    queryFn: () => communitiesApi.leaveImpact(communityId),
+    enabled: enabled && !!communityId,
+  })
+}
+
 export function useLeaveCommunity() {
   const qc = useQueryClient()
+  const navigate = useNavigate()
   return useMutation({
     mutationFn: (communityId: string) => communitiesApi.leave(communityId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['communities'] })
+      navigate('/')
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err, 'Impossible de quitter la communauté'))
@@ -105,6 +115,34 @@ export function useRemoveMember() {
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err, 'Impossible de retirer ce membre'))
+    },
+  })
+}
+
+export function usePromoteMember(communityId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (userId: string) => communitiesApi.promoteMember(communityId, userId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['communities', communityId] })
+      toast.success('Membre promu admin')
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err, 'Impossible de promouvoir ce membre'))
+    },
+  })
+}
+
+export function useDemoteMember(communityId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (userId: string) => communitiesApi.demoteMember(communityId, userId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['communities', communityId] })
+      toast.success('Admin rétrogradé membre')
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err, 'Impossible de rétrograder cet admin'))
     },
   })
 }

@@ -7,6 +7,8 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 vi.mock('@/hooks/useCommunities', () => ({
   useRemoveMember: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  usePromoteMember: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useDemoteMember: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
 }))
 
 const COMMUNITY: CommunityDetail = {
@@ -22,6 +24,12 @@ const COMMUNITY: CommunityDetail = {
     { user_id: 'u1', full_name: 'Fatou Diallo', role: 'admin', joined_at: new Date().toISOString() },
     { user_id: 'u2', full_name: 'Moussa Diallo', role: 'membre', joined_at: new Date().toISOString() },
   ],
+}
+
+function actionTriggers() {
+  return screen.queryAllByRole('button').filter(
+    (b) => b.getAttribute('aria-haspopup') === 'menu',
+  )
 }
 
 describe('MembersSheet', () => {
@@ -67,7 +75,7 @@ describe('MembersSheet', () => {
     expect(screen.getByText('Membres de Famille Diallo')).toBeInTheDocument()
   })
 
-  it('affiche le bouton Retirer pour admin sur les autres membres', () => {
+  it('affiche le menu d\'actions pour admin sur les autres membres', () => {
     render(
       <MembersSheet
         open={true}
@@ -77,10 +85,11 @@ describe('MembersSheet', () => {
         isCurrentUserAdmin={true}
       />,
     )
-    expect(screen.getByTitle('Retirer Moussa Diallo')).toBeInTheDocument()
+    // Moussa (not self) → 1 dropdown trigger
+    expect(actionTriggers()).toHaveLength(1)
   })
 
-  it("n'affiche pas le bouton Retirer sur soi-même", () => {
+  it("n'affiche pas le menu d'actions sur soi-même", () => {
     render(
       <MembersSheet
         open={true}
@@ -90,10 +99,11 @@ describe('MembersSheet', () => {
         isCurrentUserAdmin={true}
       />,
     )
-    expect(screen.queryByTitle('Retirer Fatou Diallo')).not.toBeInTheDocument()
+    // Only 1 action trigger (Moussa) — none for Fatou (self)
+    expect(actionTriggers()).toHaveLength(1)
   })
 
-  it("n'affiche pas le bouton Retirer pour un non-admin", () => {
+  it("n'affiche pas le menu d'actions pour un non-admin", () => {
     render(
       <MembersSheet
         open={true}
@@ -103,8 +113,7 @@ describe('MembersSheet', () => {
         isCurrentUserAdmin={false}
       />,
     )
-    expect(screen.queryByTitle('Retirer Fatou Diallo')).not.toBeInTheDocument()
-    expect(screen.queryByTitle('Retirer Moussa Diallo')).not.toBeInTheDocument()
+    expect(actionTriggers()).toHaveLength(0)
   })
 
   it("trie l'admin en premier, puis les autres par nom alphabétique", () => {
@@ -128,7 +137,6 @@ describe('MembersSheet', () => {
     )
     const fatou = screen.getByText('Fatou Sall')
     const moussa = screen.getByText('Moussa Traore')
-    // Admin (Fatou) should appear before non-admin (Moussa) in DOM order
     expect(fatou.compareDocumentPosition(moussa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

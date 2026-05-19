@@ -66,7 +66,12 @@
       "Bash(.\\\\.venv\\\\Scripts\\\\python.exe -m pytest -v --tb=short)",
       "Read(//mnt/c/Users/ndiay/Desktop/salatu-app/**)",
       "Bash(./.venv/Scripts/python.exe -m pytest -v --tb=short)",
-      "PowerShell(New-Item *)"
+      "PowerShell(New-Item *)",
+      "Bash(Get-ChildItem \"C:\\\\Users\\\\ndiay\\\\Desktop\\\\salatu-app\\\\backend\\\\alembic\\\\versions\\\\\" | Select-Object Name *)",
+      "Bash(dir \"C:\\\\Users\\\\ndiay\\\\Desktop\\\\salatu-app\\\\backend\\\\alembic\\\\versions\\\\\" 2>/dev/null)",
+      "Bash(.venv/bin/python -m pytest tests/test_leave_community.py tests/test_prayer_sessions.py -x --tb=short -q)",
+      "Bash(.venv/Scripts/python.exe -m pytest tests/test_leave_community.py tests/test_prayer_sessions.py -x --tb=short -q)",
+      "Bash(.venv/Scripts/python.exe -m pytest -x --tb=short -q)"
     ]
   }
 }

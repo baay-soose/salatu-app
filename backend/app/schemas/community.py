@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -24,7 +25,7 @@ class CommunityRead(BaseModel):
     id: uuid.UUID
     name: str
     description: str | None
-    admin_id: uuid.UUID
+    admin_id: uuid.UUID | None
     invitation_code: str
     created_at: datetime
 
@@ -43,9 +44,40 @@ class MemberRead(BaseModel):
     full_name: str
     role: MemberRole
     joined_at: datetime
+    left_at: datetime | None = None
 
 
 class CommunityDetail(CommunityWithRole):
     """Vue détaillée d'une communauté avec la liste de ses membres."""
     member_count: int
     members: list[MemberRead]
+
+
+class BlockingReservation(BaseModel):
+    session_id: uuid.UUID
+    session_title: str
+    reserved_count: int
+
+
+class SessionImpact(BaseModel):
+    session_id: uuid.UUID
+    session_title: str
+    reserved_count: int
+    completed_count: int
+
+
+class PromotableMember(BaseModel):
+    user_id: uuid.UUID
+    full_name: str
+    joined_at: datetime
+
+
+class LeaveImpactResponse(BaseModel):
+    can_leave: bool
+    blocking_reason: Literal["admin", "active_reservations"] | None = None
+    active_reservations: list[BlockingReservation] = []
+    session_impacts: list[SessionImpact] = []
+    is_last_admin: bool = False
+    is_last_member: bool = False
+    promotable_members: list[PromotableMember] = []
+    community_becomes_inactive: bool = False

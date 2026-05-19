@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { ChevronLeft, Pencil, Plus, Trash2, Users } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { toast } from 'sonner'
+import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
-import { useCommunity, useLeaveCommunity } from '@/hooks/useCommunities'
+import { useCommunity } from '@/hooks/useCommunities'
 import { useSessions } from '@/hooks/useSessions'
 import { CreateSessionDialog } from '@/components/sessions/CreateSessionDialog'
 import { SessionCard } from '@/components/sessions/SessionCard'
@@ -12,16 +11,9 @@ import { CountTrigger } from '@/components/shared/CountTrigger'
 import { MembersSheet } from '@/components/communities/MembersSheet'
 import { EditCommunityDialog } from '@/components/communities/EditCommunityDialog'
 import { DeleteCommunityDialog } from '@/components/communities/DeleteCommunityDialog'
+import { LeaveCommunityDialog } from '@/components/communities/LeaveCommunityDialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 
 function DetailSkeleton() {
@@ -41,7 +33,6 @@ function DetailSkeleton() {
 
 export default function CommunityDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
   const { user } = useAuth()
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [createSessionOpen, setCreateSessionOpen] = useState(false)
@@ -51,7 +42,6 @@ export default function CommunityDetailPage() {
 
   const { data: community, isLoading, isError, error } = useCommunity(id ?? '')
   const { data: sessions = [] } = useSessions(id ?? '')
-  const { mutateAsync: leave, isPending: isLeaving } = useLeaveCommunity()
 
   const is404 =
     isError &&
@@ -92,16 +82,6 @@ export default function CommunityDetailPage() {
 
   const isAdmin = community.current_user_role === 'admin'
   const currentUserId = user?.id ?? ''
-
-  const handleLeave = async () => {
-    try {
-      await leave(community.id)
-      toast.success(`Vous avez quitté « ${community.name} »`)
-      navigate('/')
-    } catch {
-      // erreur déjà gérée dans le hook
-    }
-  }
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 space-y-6">
@@ -262,34 +242,12 @@ export default function CommunityDetailPage() {
         isCurrentUserAdmin={isAdmin}
       />
 
-      {/* Dialog confirmation quitter */}
-      <Dialog open={leaveOpen} onOpenChange={setLeaveOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Quitter cette communauté ?</DialogTitle>
-            <DialogDescription>
-              Vous n'aurez plus accès aux sessions et aux membres de{' '}
-              <strong>{community.name}</strong>.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setLeaveOpen(false)}
-              disabled={isLeaving}
-            >
-              Annuler
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleLeave}
-              disabled={isLeaving}
-            >
-              {isLeaving ? 'Départ…' : 'Quitter'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <LeaveCommunityDialog
+        open={leaveOpen}
+        onOpenChange={setLeaveOpen}
+        communityId={community.id}
+        communityName={community.name}
+      />
     </main>
   )
 }

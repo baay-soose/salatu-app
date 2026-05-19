@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from app.core.datetime_utils import utcnow_naive
 
 from fastapi import APIRouter, HTTPException, status
@@ -8,6 +9,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
 from app.core.deps import CurrentUser, DBSession
+from app.models.community import CommunityMember
 from app.models.contribution import Contribution
 from app.models.juz_assignment import JuzAssignment
 from app.models.prayer_session import PrayerSession, SessionStatus, SessionType
@@ -36,7 +38,13 @@ async def _get_session_or_404(session_id: uuid.UUID, db: DBSession) -> PrayerSes
     return session
 
 
-def _build_juz_read(j: JuzAssignment) -> JuzAssignmentRead:
+def _build_juz_read(
+    j: JuzAssignment,
+    left_at_map: dict[uuid.UUID, datetime | None] | None = None,
+) -> JuzAssignmentRead:
+    user_left_at = None
+    if left_at_map is not None and j.user_id is not None:
+        user_left_at = left_at_map.get(j.user_id)
     return JuzAssignmentRead(
         id=j.id,
         juz_number=j.juz_number,
@@ -46,6 +54,7 @@ def _build_juz_read(j: JuzAssignment) -> JuzAssignmentRead:
         completed=j.completed,
         reserved_at=j.reserved_at,
         completed_at=j.completed_at,
+        user_left_at=user_left_at,
     )
 
 
@@ -125,6 +134,13 @@ async def get_session(session_id: uuid.UUID, db: DBSession, current_user: Curren
 
     await require_membership(session.community_id, current_user.id, db)
 
+    members_result = await db.execute(
+        select(CommunityMember).where(CommunityMember.community_id == session.community_id)
+    )
+    left_at_map: dict[uuid.UUID, datetime | None] = {
+        m.user_id: m.left_at for m in members_result.scalars().all()
+    }
+
     base = PrayerSessionRead.model_validate(session).model_dump()
 
     if session.session_type == SessionType.QURAN:
@@ -144,7 +160,7 @@ async def get_session(session_id: uuid.UUID, db: DBSession, current_user: Curren
             juz_reserved=juz_reserved,
             juz_completed=juz_completed,
             juz_assignments=sorted(
-                [_build_juz_read(j) for j in session.juz_assignments],
+                [_build_juz_read(j, left_at_map) for j in session.juz_assignments],
                 key=lambda x: (x.repetition_index, x.juz_number),
             ),
             my_contribution=None,
@@ -177,6 +193,7 @@ async def get_session(session_id: uuid.UUID, db: DBSession, current_user: Curren
                     full_name=c.user.full_name,
                     reserved_count=c.reserved_count,
                     completed_count=c.completed_count,
+                    left_at=left_at_map.get(c.user_id),
                 )
                 for c in session.contributions
             ],

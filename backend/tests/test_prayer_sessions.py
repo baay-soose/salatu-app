@@ -248,9 +248,13 @@ async def test_leave_community_sole_admin_blocked(client, db):
     tok = await register_and_login(client, "s_leave@t.com", db=db)
     comm = await create_community(client, tok)
 
+    # Seul admin + seul membre → départ autorisé (communauté devient inactive)
     resp = await client.post(f"/api/v1/communities/{comm['id']}/leave", headers=auth(tok))
-    assert resp.status_code == 400
-    assert "administrateur" in resp.json()["detail"].lower()
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["can_leave"] is True
+    assert data["is_last_member"] is True
+    assert data["community_becomes_inactive"] is True
 
 
 @pytest.mark.asyncio
@@ -261,7 +265,7 @@ async def test_leave_community_as_member(client, db):
     await join_community(client, tok_member, comm["invitation_code"])
 
     resp = await client.post(f"/api/v1/communities/{comm['id']}/leave", headers=auth(tok_member))
-    assert resp.status_code == 204
+    assert resp.status_code == 200
 
 
 @pytest.mark.asyncio

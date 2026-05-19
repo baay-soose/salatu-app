@@ -13,6 +13,7 @@ interface ParticipantStat {
   fullName: string
   reservedCount: number
   completedCount: number
+  leftAt: string | null
 }
 
 function aggregateParticipants(assignments: JuzAssignmentRead[]): ParticipantStat[] {
@@ -25,6 +26,7 @@ function aggregateParticipants(assignments: JuzAssignmentRead[]): ParticipantSta
         fullName: a.user_full_name ?? a.user_id,
         reservedCount: 0,
         completedCount: 0,
+        leftAt: a.user_left_at ?? null,
       })
     }
     const stat = map.get(a.user_id)!
@@ -75,8 +77,12 @@ export function QuranParticipantsSheet({
             {participants.map((p) => {
               const isMe = p.userId === currentUserId
               const allDone = p.completedCount > 0 && p.completedCount === p.reservedCount
+              const hasLeft = p.leftAt != null
               return (
-                <div key={p.userId} className="flex items-center justify-between py-3">
+                <div
+                  key={p.userId}
+                  className={`flex items-center justify-between py-3 ${hasLeft ? 'opacity-60' : ''}`}
+                >
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">
                       {p.fullName}
@@ -84,7 +90,13 @@ export function QuranParticipantsSheet({
                         <span className="ml-1 text-xs text-muted-foreground">(vous)</span>
                       )}
                     </span>
-                    {allDone && <Check className="h-4 w-4 text-primary" />}
+                    {hasLeft ? (
+                      <span className="rounded-sm bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                        — parti
+                      </span>
+                    ) : (
+                      allDone && <Check className="h-4 w-4 text-primary" />
+                    )}
                   </div>
                   <span className="text-xs text-muted-foreground">
                     {p.completedCount}/{p.reservedCount} juz

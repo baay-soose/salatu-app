@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
+from app.core.datetime_utils import utcnow_naive
 from app.core.deps import CurrentUser, DBSession
 from app.models.community import Community, CommunityMember, MemberRole
 from app.schemas.community import (
@@ -14,9 +15,10 @@ from app.schemas.community import (
     CommunityRead,
     CommunityUpdate,
     CommunityWithRole,
+    LeaveImpactResponse,
     MemberRead,
 )
-from app.services.communities import require_membership
+from app.services.communities import compute_leave_impact, require_membership
 
 router = APIRouter(prefix="/communities", tags=["communities"])
 
@@ -28,7 +30,7 @@ def _generate_invitation_code() -> str:
 
 
 # ---------------------------------------------------------------------------
-# Endpoints
+# CRUD communautés
 # ---------------------------------------------------------------------------
 
 
@@ -64,7 +66,10 @@ async def list_communities(db: DBSession, current_user: CurrentUser):
     member_count_sq = (
         select(func.count())
         .select_from(CommunityMember)
-        .where(CommunityMember.community_id == Community.id)
+        .where(
+            CommunityMember.community_id == Community.id,
+            CommunityMember.left_at.is_(None),
+        )
         .correlate(Community)
         .scalar_subquery()
     )
@@ -73,7 +78,8 @@ async def list_communities(db: DBSession, current_user: CurrentUser):
         .join(
             CommunityMember,
             (CommunityMember.community_id == Community.id)
-            & (CommunityMember.user_id == current_user.id),
+            & (CommunityMember.user_id == current_user.id)
+            & (CommunityMember.left_at.is_(None)),
         )
         .order_by(Community.created_at.desc())
     )
@@ -94,18 +100,21 @@ async def get_community(community_id: uuid.UUID, db: DBSession, current_user: Cu
     )
     community = result.scalar_one()
 
+    active_members = [m for m in community.members if m.left_at is None]
+
     return CommunityDetail(
         **CommunityRead.model_validate(community).model_dump(),
         current_user_role=my_membership.role,
-        member_count=len(community.members),
+        member_count=len(active_members),
         members=[
             MemberRead(
                 user_id=m.user_id,
                 full_name=m.user.full_name,
                 role=m.role,
                 joined_at=m.joined_at,
+                left_at=m.left_at,
             )
-            for m in community.members
+            for m in active_members
         ],
     )
 
@@ -130,45 +139,176 @@ async def join_community(payload: CommunityJoin, db: DBSession, current_user: Cu
             CommunityMember.community_id == community.id,
         )
     )
-    if already.scalar_one_or_none():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Vous êtes déjà membre de cette communauté",
-        )
+    existing = already.scalar_one_or_none()
+    if existing:
+        if existing.left_at is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Vous êtes déjà membre de cette communauté",
+            )
+        existing.left_at = None
+    else:
+        db.add(CommunityMember(
+            user_id=current_user.id,
+            community_id=community.id,
+            role=MemberRole.membre,
+        ))
 
-    db.add(CommunityMember(
-        user_id=current_user.id,
-        community_id=community.id,
-        role=MemberRole.membre,
-    ))
     await db.commit()
     await db.refresh(community)
 
+    member_count = await db.scalar(
+        select(func.count()).select_from(CommunityMember).where(
+            CommunityMember.community_id == community.id,
+            CommunityMember.left_at.is_(None),
+        )
+    ) or 0
+
+    role = existing.role if existing else MemberRole.membre
+
     return CommunityWithRole(
         **CommunityRead.model_validate(community).model_dump(),
-        current_user_role=MemberRole.membre,
+        current_user_role=role,
+        member_count=member_count,
     )
 
 
-@router.post("/{community_id}/leave", status_code=status.HTTP_204_NO_CONTENT)
+# ---------------------------------------------------------------------------
+# Leave flow
+# ---------------------------------------------------------------------------
+
+
+@router.get("/{community_id}/leave-impact", response_model=LeaveImpactResponse)
+async def get_leave_impact(community_id: uuid.UUID, db: DBSession, current_user: CurrentUser):
+    return await compute_leave_impact(community_id, current_user.id, db)
+
+
+@router.post("/{community_id}/leave", response_model=LeaveImpactResponse)
 async def leave_community(community_id: uuid.UUID, db: DBSession, current_user: CurrentUser):
-    membership = await require_membership(community_id, current_user.id, db)
+    impact = await compute_leave_impact(community_id, current_user.id, db)
 
-    if membership.role == MemberRole.admin:
-        admin_count = await db.scalar(
-            select(func.count()).select_from(CommunityMember).where(
-                CommunityMember.community_id == community_id,
-                CommunityMember.role == MemberRole.admin,
-            )
+    if not impact.can_leave:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=impact.model_dump(mode="json"),
         )
-        if admin_count <= 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Promouvez un autre membre comme administrateur avant de quitter",
-            )
 
-    await db.delete(membership)
+    membership = await require_membership(community_id, current_user.id, db)
+    membership.left_at = utcnow_naive()
     await db.commit()
+
+    return impact
+
+
+# ---------------------------------------------------------------------------
+# Admin management
+# ---------------------------------------------------------------------------
+
+
+@router.post(
+    "/{community_id}/members/{user_id}/promote",
+    response_model=MemberRead,
+)
+async def promote_member(
+    community_id: uuid.UUID,
+    user_id: uuid.UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    await require_membership(community_id, current_user.id, db, require_admin=True)
+
+    result = await db.execute(
+        select(CommunityMember)
+        .options(selectinload(CommunityMember.user))
+        .where(
+            CommunityMember.community_id == community_id,
+            CommunityMember.user_id == user_id,
+            CommunityMember.left_at.is_(None),
+        )
+    )
+    target = result.scalar_one_or_none()
+    if not target:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Membre introuvable")
+
+    if target.role == MemberRole.admin:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ce membre est déjà admin",
+        )
+
+    target.role = MemberRole.admin
+    await db.commit()
+
+    return MemberRead(
+        user_id=target.user_id,
+        full_name=target.user.full_name,
+        role=target.role,
+        joined_at=target.joined_at,
+        left_at=target.left_at,
+    )
+
+
+@router.post(
+    "/{community_id}/members/{user_id}/demote",
+    response_model=MemberRead,
+)
+async def demote_member(
+    community_id: uuid.UUID,
+    user_id: uuid.UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    await require_membership(community_id, current_user.id, db, require_admin=True)
+
+    result = await db.execute(
+        select(CommunityMember)
+        .options(selectinload(CommunityMember.user))
+        .where(
+            CommunityMember.community_id == community_id,
+            CommunityMember.user_id == user_id,
+            CommunityMember.left_at.is_(None),
+        )
+    )
+    target = result.scalar_one_or_none()
+    if not target:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Membre introuvable")
+
+    if target.role != MemberRole.admin:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ce membre n'est pas admin",
+        )
+
+    other_admin_count = (await db.scalar(
+        select(func.count()).select_from(CommunityMember).where(
+            CommunityMember.community_id == community_id,
+            CommunityMember.role == MemberRole.admin,
+            CommunityMember.left_at.is_(None),
+            CommunityMember.user_id != user_id,
+        )
+    )) or 0
+
+    if other_admin_count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Impossible de rétrograder le dernier admin. Promouvez un autre membre d'abord.",
+        )
+
+    target.role = MemberRole.membre
+    await db.commit()
+
+    return MemberRead(
+        user_id=target.user_id,
+        full_name=target.user.full_name,
+        role=target.role,
+        joined_at=target.joined_at,
+        left_at=target.left_at,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Modifier / supprimer la communauté
+# ---------------------------------------------------------------------------
 
 
 @router.patch("/{community_id}", response_model=CommunityRead)
@@ -219,11 +359,12 @@ async def remove_member(
         select(CommunityMember).where(
             CommunityMember.community_id == community_id,
             CommunityMember.user_id == user_id,
+            CommunityMember.left_at.is_(None),
         )
     )
     target = result.scalar_one_or_none()
     if not target:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Membre introuvable")
 
-    await db.delete(target)
+    target.left_at = utcnow_naive()
     await db.commit()

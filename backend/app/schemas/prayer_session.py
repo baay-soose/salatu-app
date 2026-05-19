@@ -90,6 +90,7 @@ class JuzAssignmentRead(BaseModel):
     completed: bool
     reserved_at: datetime | None
     completed_at: datetime | None
+    user_left_at: datetime | None = None
 
 
 class ContributionSummary(BaseModel):
@@ -97,6 +98,7 @@ class ContributionSummary(BaseModel):
     full_name: str
     reserved_count: int
     completed_count: int
+    left_at: datetime | None = None
 
 
 class PrayerSessionDetail(PrayerSessionRead):
