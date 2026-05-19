@@ -11,6 +11,7 @@ const mockUpdateProgress = vi.fn()
 vi.mock('@/hooks/useSessions', () => ({
   usePledge: vi.fn(() => ({ mutateAsync: mockPledge, isPending: false })),
   useUpdateProgress: vi.fn(() => ({ mutateAsync: mockUpdateProgress, isPending: false })),
+  useLeaveSession: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
 }))
 
 const BASE_SESSION: PrayerSessionDetail = {

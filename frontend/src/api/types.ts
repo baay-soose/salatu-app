@@ -91,7 +91,8 @@ export interface ContributionSummary {
   full_name: string
   reserved_count: number
   completed_count: number
-  left_at?: string | null
+  left_at?: string | null          // community-level left_at
+  session_left_at?: string | null  // session-level left_at
 }
 
 export interface JuzAssignmentRead {
@@ -103,7 +104,8 @@ export interface JuzAssignmentRead {
   completed: boolean
   reserved_at: string | null
   completed_at: string | null
-  user_left_at?: string | null
+  user_left_at?: string | null      // community-level
+  session_left_at?: string | null   // session-level
 }
 
 // Lecture — détail
@@ -180,7 +182,18 @@ export interface UpdateSessionRequest {
 export interface BlockingReservation {
   session_id: string
   session_title: string
-  reserved_count: number
+  reserved_count: number    // pending (blocking) count
+  completed_count: number
+  session_type: 'quran' | 'druss' | 'wird'
+}
+
+export interface LeaveSessionResponse {
+  session_id: string
+  session_type: 'quran' | 'druss' | 'wird'
+  preserved_count: number
+  preserved_label: string
+  released_count: number
+  released_label: string
 }
 
 export interface SessionImpact {

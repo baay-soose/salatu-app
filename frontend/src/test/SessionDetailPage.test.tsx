@@ -25,6 +25,7 @@ vi.mock('@/hooks/useSessions', () => ({
   useReleaseJuz: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useCompleteJuz: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useUncompleteJuz: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useLeaveSession: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
 }))
 
 const MOCK_SESSION: PrayerSessionDetail = {

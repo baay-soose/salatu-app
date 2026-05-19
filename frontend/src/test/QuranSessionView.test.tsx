@@ -20,6 +20,7 @@ vi.mock('@/hooks/useSessions', () => ({
   useReleaseJuz: vi.fn(() => ({ mutateAsync: mockRelease, isPending: false })),
   useCompleteJuz: vi.fn(() => ({ mutateAsync: mockComplete, isPending: false })),
   useUncompleteJuz: vi.fn(() => ({ mutateAsync: mockUncomplete, isPending: false })),
+  useLeaveSession: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
 }))
 
 function makeAssignments(count = 30, repIndex = 1) {

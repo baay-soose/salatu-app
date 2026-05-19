@@ -6,6 +6,7 @@ from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, Field, field_validator
 
+
 from app.models.prayer_session import SessionStatus, SessionType
 from app.schemas.contribution import ContributionRead
 
@@ -90,7 +91,8 @@ class JuzAssignmentRead(BaseModel):
     completed: bool
     reserved_at: datetime | None
     completed_at: datetime | None
-    user_left_at: datetime | None = None
+    user_left_at: datetime | None = None      # community-level
+    session_left_at: datetime | None = None   # session-level (set when member leaves session)
 
 
 class ContributionSummary(BaseModel):
@@ -98,7 +100,8 @@ class ContributionSummary(BaseModel):
     full_name: str
     reserved_count: int
     completed_count: int
-    left_at: datetime | None = None
+    left_at: datetime | None = None           # community-level
+    session_left_at: datetime | None = None   # session-level (set when member leaves session)
 
 
 class PrayerSessionDetail(PrayerSessionRead):
@@ -125,3 +128,12 @@ class PrayerSessionDetail(PrayerSessionRead):
 
 class JuzActionRequest(BaseModel):
     juz_ids: list[uuid.UUID] = Field(min_length=1)
+
+
+class LeaveSessionResponse(BaseModel):
+    session_id: uuid.UUID
+    session_type: Literal["quran", "druss", "wird"]
+    preserved_count: int
+    preserved_label: str
+    released_count: int
+    released_label: str

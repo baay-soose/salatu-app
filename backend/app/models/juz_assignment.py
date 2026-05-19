@@ -36,6 +36,7 @@ class JuzAssignment(Base):
     completed: Mapped[bool] = mapped_column(default=False, nullable=False)
     reserved_at: Mapped[datetime | None] = mapped_column(nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    left_at: Mapped[datetime | None] = mapped_column(nullable=True, default=None)
 
     session: Mapped[PrayerSession] = relationship("PrayerSession", back_populates="juz_assignments")
     user: Mapped[User | None] = relationship("User")

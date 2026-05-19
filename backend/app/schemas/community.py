@@ -56,7 +56,9 @@ class CommunityDetail(CommunityWithRole):
 class BlockingReservation(BaseModel):
     session_id: uuid.UUID
     session_title: str
-    reserved_count: int
+    reserved_count: int    # pending (blocking) count
+    completed_count: int = 0
+    session_type: str = "wird"
 
 
 class SessionImpact(BaseModel):

@@ -1,4 +1,5 @@
-import { AlertTriangle, Info, UserCheck } from 'lucide-react'
+import { useState } from 'react'
+import { AlertTriangle, Info, LogOut, UserCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -9,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useLeaveImpact, useLeaveCommunity, usePromoteMember } from '@/hooks/useCommunities'
+import { LeaveSessionDialog } from '@/components/sessions/LeaveSessionDialog'
 import type { LeaveImpactResponse, PromotableMember } from '@/api/types'
 
 interface Props {
@@ -18,7 +20,17 @@ interface Props {
   communityName: string
 }
 
-function ReservationsBlock({ impact }: { impact: LeaveImpactResponse }) {
+function ReservationsBlock({
+  impact,
+  communityId,
+}: {
+  impact: LeaveImpactResponse
+  communityId: string
+}) {
+  const [leavingSessionId, setLeavingSessionId] = useState<string | null>(null)
+  const leavingReservation =
+    impact.active_reservations.find((r) => r.session_id === leavingSessionId) ?? null
+
   return (
     <div className="space-y-2">
       <div className="flex gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
@@ -28,17 +40,42 @@ function ReservationsBlock({ impact }: { impact: LeaveImpactResponse }) {
           {impact.active_reservations.length > 1
             ? `${impact.active_reservations.length} sessions`
             : 'une session'}
-          . Complétez-les ou retirez votre engagement avant de quitter.
+          . Complétez-les ou quittez ces sessions avant de quitter la communauté.
         </p>
       </div>
-      <ul className="space-y-1 pl-1 text-sm text-muted-foreground">
+      <ul className="space-y-1.5 pl-1 text-sm text-muted-foreground">
         {impact.active_reservations.map((r) => (
           <li key={r.session_id} className="flex items-center justify-between gap-2">
             <span className="truncate">{r.session_title}</span>
-            <span className="shrink-0 tabular-nums">{r.reserved_count} restant(s)</span>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="tabular-nums">{r.reserved_count} restant(s)</span>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 gap-1 px-2 text-muted-foreground hover:text-foreground"
+                onClick={() => setLeavingSessionId(r.session_id)}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Quitter
+              </Button>
+            </div>
           </li>
         ))}
       </ul>
+      {leavingReservation && (
+        <LeaveSessionDialog
+          open={leavingSessionId !== null}
+          onOpenChange={(o) => {
+            if (!o) setLeavingSessionId(null)
+          }}
+          communityId={communityId}
+          sessionId={leavingReservation.session_id}
+          sessionTitle={leavingReservation.session_title}
+          sessionType={leavingReservation.session_type}
+          reservedCount={leavingReservation.reserved_count}
+          completedCount={leavingReservation.completed_count}
+        />
+      )}
     </div>
   )
 }
@@ -156,7 +193,7 @@ export function LeaveCommunityDialog({ open, onOpenChange, communityId, communit
           )}
 
           {impact && impact.blocking_reason === 'active_reservations' && (
-            <ReservationsBlock impact={impact} />
+            <ReservationsBlock impact={impact} communityId={communityId} />
           )}
 
           {impact && impact.blocking_reason === 'admin' && (

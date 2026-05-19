@@ -185,3 +185,19 @@ export function useAddPledge(sessionId: string) {
     },
   })
 }
+
+export function useLeaveSession(communityId: string, sessionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => sessionsApi.leaveSession(sessionId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] })
+      qc.invalidateQueries({ queryKey: ['sessions', communityId] })
+      qc.invalidateQueries({ queryKey: ['communities', communityId, 'leave-impact'] })
+      toast.success('Vous avez quitté cette session')
+    },
+    onError: (err) => {
+      toast.error(parseApiError(err, 'Impossible de quitter cette session'))
+    },
+  })
+}

@@ -40,9 +40,11 @@ async def reserve(session_id: uuid.UUID, payload: ReserveRequest, db: DBSession,
         )
     await require_membership(session.community_id, current_user.id, db)
 
+    # Only active contributions count towards the occupied pool
     total_reserved = await db.scalar(
         select(func.coalesce(func.sum(Contribution.reserved_count), 0)).where(
-            Contribution.session_id == session_id
+            Contribution.session_id == session_id,
+            Contribution.left_at.is_(None),
         )
     )
 
@@ -53,7 +55,8 @@ async def reserve(session_id: uuid.UUID, payload: ReserveRequest, db: DBSession,
         )
     )
 
-    current_user_reserve = existing.reserved_count if existing else 0
+    # If existing contribution is active, its reserved_count is already in total_reserved
+    current_user_reserve = existing.reserved_count if existing and existing.left_at is None else 0
     disponible = session.target_count - total_reserved + current_user_reserve
 
     if payload.count > disponible:
@@ -66,8 +69,11 @@ async def reserve(session_id: uuid.UUID, payload: ReserveRequest, db: DBSession,
         )
 
     if existing:
+        if existing.left_at is not None:
+            # Re-engagement after leaving: reactivate the contribution
+            existing.left_at = None
         existing.reserved_count = payload.count
-        # Invariant : completed_count ne peut pas dépasser reserved_count
+        # Invariant: completed_count cannot exceed reserved_count
         if existing.completed_count > payload.count:
             existing.completed_count = payload.count
         contrib = existing
@@ -104,6 +110,7 @@ async def update_progress(
         select(Contribution).where(
             Contribution.session_id == session_id,
             Contribution.user_id == current_user.id,
+            Contribution.left_at.is_(None),
         )
     )
     if not contrib:
@@ -147,6 +154,7 @@ async def add_to_pledge(
         .where(
             Contribution.session_id == session_id,
             Contribution.user_id == current_user.id,
+            Contribution.left_at.is_(None),
         )
         .with_for_update()
     )
@@ -158,7 +166,8 @@ async def add_to_pledge(
 
     total_pledged = await db.scalar(
         select(func.coalesce(func.sum(Contribution.reserved_count), 0)).where(
-            Contribution.session_id == session_id
+            Contribution.session_id == session_id,
+            Contribution.left_at.is_(None),
         )
     )
     available = (session.target_count or 0) - total_pledged

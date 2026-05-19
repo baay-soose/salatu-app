@@ -26,6 +26,7 @@ class Contribution(Base):
     reserved_count: Mapped[int] = mapped_column(default=0, nullable=False)
     completed_count: Mapped[int] = mapped_column(default=0, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+    left_at: Mapped[datetime | None] = mapped_column(nullable=True, default=None)
 
     session: Mapped[PrayerSession] = relationship("PrayerSession", back_populates="contributions")
     user: Mapped[User] = relationship("User", back_populates="contributions")

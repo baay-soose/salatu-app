@@ -109,6 +109,8 @@ async def compute_leave_impact(
                     session_id=session.id,
                     session_title=session.title,
                     reserved_count=reserved_count,
+                    completed_count=completed_count,
+                    session_type="quran",
                 ))
             if reserved_count + completed_count > 0:
                 impacts.append(SessionImpact(
@@ -122,6 +124,7 @@ async def compute_leave_impact(
                 select(Contribution).where(
                     Contribution.session_id == session.id,
                     Contribution.user_id == user_id,
+                    Contribution.left_at.is_(None),  # only active contributions
                 )
             )
             if contrib:
@@ -131,6 +134,8 @@ async def compute_leave_impact(
                         session_id=session.id,
                         session_title=session.title,
                         reserved_count=pending,
+                        completed_count=contrib.completed_count,
+                        session_type=session.session_type.value,
                     ))
                 if contrib.reserved_count > 0 or contrib.completed_count > 0:
                     impacts.append(SessionImpact(

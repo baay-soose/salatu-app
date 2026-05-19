@@ -75,7 +75,13 @@ describe('LeaveCommunityDialog', () => {
       can_leave: false,
       blocking_reason: 'active_reservations',
       active_reservations: [
-        { session_id: 's1', session_title: 'Session Wird', reserved_count: 10 },
+        {
+          session_id: 's1',
+          session_title: 'Session Wird',
+          reserved_count: 10,
+          completed_count: 0,
+          session_type: 'wird' as const,
+        },
       ],
       session_impacts: [],
       is_last_admin: false,
@@ -99,7 +105,8 @@ describe('LeaveCommunityDialog', () => {
       expect(screen.getByText(/10 restant/i)).toBeInTheDocument()
     })
 
-    expect(screen.getByRole('button', { name: /quitter/i })).toBeDisabled()
+    const quitBtns = screen.getAllByRole('button', { name: /quitter/i })
+    expect(quitBtns.some((b) => b.hasAttribute('disabled'))).toBe(true)
   })
 
   it('shows impact list when can_leave is true', async () => {

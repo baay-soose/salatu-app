@@ -17,6 +17,7 @@ from app.schemas.prayer_session import (
     ContributionSummary,
     JuzActionRequest,
     JuzAssignmentRead,
+    LeaveSessionResponse,
     PrayerSessionCreate,
     PrayerSessionDetail,
     PrayerSessionRead,
@@ -24,6 +25,7 @@ from app.schemas.prayer_session import (
     QuranSessionCreate,
 )
 from app.services.communities import require_membership
+from app.services.sessions import leave_druss_wird_session, leave_quran_session
 
 router = APIRouter(tags=["sessions"])
 
@@ -55,6 +57,7 @@ def _build_juz_read(
         reserved_at=j.reserved_at,
         completed_at=j.completed_at,
         user_left_at=user_left_at,
+        session_left_at=j.left_at,
     )
 
 
@@ -148,7 +151,11 @@ async def get_session(session_id: uuid.UUID, db: DBSession, current_user: Curren
         juz_reserved = sum(1 for j in session.juz_assignments if j.user_id is not None)
         juz_completed = sum(1 for j in session.juz_assignments if j.completed)
         completion_pct = round(juz_completed / juz_total * 100, 1) if juz_total else 0.0
-        my_juz_count = sum(1 for j in session.juz_assignments if j.user_id == current_user.id)
+        # Only count active (not-left) juz for the current user's indicator
+        my_juz_count = sum(
+            1 for j in session.juz_assignments
+            if j.user_id == current_user.id and j.left_at is None
+        )
 
         return PrayerSessionDetail(
             **base,
@@ -167,7 +174,11 @@ async def get_session(session_id: uuid.UUID, db: DBSession, current_user: Curren
             my_juz_count=my_juz_count,
         )
     else:
-        total_pledged = sum(c.reserved_count for c in session.contributions)
+        # Only active (not-left) contributions count towards the pool
+        total_pledged = sum(
+            c.reserved_count for c in session.contributions if c.left_at is None
+        )
+        # All completed work counts, including from members who left the session
         total_completed = sum(c.completed_count for c in session.contributions)
         completion_pct = (
             round(total_completed / session.target_count * 100, 1)
@@ -175,7 +186,9 @@ async def get_session(session_id: uuid.UUID, db: DBSession, current_user: Curren
             else 0.0
         )
         my_contrib_orm = next(
-            (c for c in session.contributions if c.user_id == current_user.id), None
+            (c for c in session.contributions
+             if c.user_id == current_user.id and c.left_at is None),
+            None,
         )
         from app.schemas.contribution import ContributionRead
         my_contribution = (
@@ -194,6 +207,7 @@ async def get_session(session_id: uuid.UUID, db: DBSession, current_user: Curren
                     reserved_count=c.reserved_count,
                     completed_count=c.completed_count,
                     left_at=left_at_map.get(c.user_id),
+                    session_left_at=c.left_at,
                 )
                 for c in session.contributions
             ],
@@ -225,7 +239,8 @@ async def update_session(
     if payload.target_count is not None:
         total_reserved = await db.scalar(
             select(func.coalesce(func.sum(Contribution.reserved_count), 0)).where(
-                Contribution.session_id == session_id
+                Contribution.session_id == session_id,
+                Contribution.left_at.is_(None),
             )
         )
         if payload.target_count < total_reserved:
@@ -449,6 +464,30 @@ async def complete_juz(
         .order_by(JuzAssignment.repetition_index, JuzAssignment.juz_number)
     )
     return [_build_juz_read(j) for j in result.scalars().all()]
+
+
+@router.post("/sessions/{session_id}/leave", response_model=LeaveSessionResponse)
+async def leave_session(
+    session_id: uuid.UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    """Quitter une session sans quitter la communauté.
+    Druss/Wird: libère les réservations non complétées, préserve les complétions.
+    Quran: libère les juz non lus, préserve les juz lus (user_id conservé).
+    """
+    session = await _get_session_or_404(session_id, db)
+    await require_membership(session.community_id, current_user.id, db)
+
+    if session.status != SessionStatus.active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Opération impossible sur une session non active",
+        )
+
+    if session.session_type == SessionType.QURAN:
+        return await leave_quran_session(session, current_user.id, db)
+    return await leave_druss_wird_session(session, current_user.id, db)
 
 
 @router.post("/sessions/{session_id}/juz/uncomplete", response_model=list[JuzAssignmentRead])

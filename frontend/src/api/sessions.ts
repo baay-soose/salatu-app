@@ -2,6 +2,7 @@ import type {
   ContributionRead,
   ContributionSummary,
   JuzAssignmentRead,
+  LeaveSessionResponse,
   PrayerSession,
   PrayerSessionCreate,
   PrayerSessionDetail,
@@ -53,6 +54,9 @@ export const sessionsApi = {
     apiClient
       .post(`/sessions/${sessionId}/pledge/add`, { additional_count: additionalCount })
       .then((r) => r.data),
+
+  leaveSession: (sessionId: string): Promise<LeaveSessionResponse> =>
+    apiClient.post(`/sessions/${sessionId}/leave`).then((r) => r.data),
 }
 
 export type { ContributionRead, ContributionSummary }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Users } from 'lucide-react'
+import { LogOut, Users } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import {
   useCompleteJuz,
@@ -8,7 +8,9 @@ import {
   useUncompleteJuz,
 } from '@/hooks/useSessions'
 import type { PrayerSessionDetail } from '@/api/types'
+import { Button } from '@/components/ui/button'
 import { CountTrigger } from '@/components/shared/CountTrigger'
+import { LeaveSessionDialog } from '@/components/sessions/LeaveSessionDialog'
 import { JuzGrid } from './JuzGrid'
 import { JuzLegend } from './JuzLegend'
 import { KhatmProgressBadge } from './KhatmProgressBadge'
@@ -25,6 +27,7 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
   const [selectedKhatm, setSelectedKhatm] = useState(1)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [participantsOpen, setParticipantsOpen] = useState(false)
+  const [leaveOpen, setLeaveOpen] = useState(false)
 
   const uniqueParticipantCount = useMemo(() => {
     const seen = new Set<string>()
@@ -41,6 +44,14 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
 
   const isActive = session.status === 'active'
   const khatmRepetitions = session.khatm_repetitions ?? 1
+
+  const myActiveJuz = useMemo(
+    () => session.juz_assignments.filter((j) => j.user_id === user?.id && !j.session_left_at),
+    [session.juz_assignments, user?.id],
+  )
+  const myCompletedJuzCount = myActiveJuz.filter((j) => j.completed).length
+  const myUncompletedJuzCount = myActiveJuz.filter((j) => !j.completed).length
+  const showLeaveButton = isActive && (session.my_juz_count ?? 0) > 0
 
   const byKhatm = new Map<number, typeof session.juz_assignments>()
   for (const a of session.juz_assignments) {
@@ -138,6 +149,20 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
         onClick={() => setParticipantsOpen(true)}
       />
 
+      {showLeaveButton && (
+        <div className="flex justify-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLeaveOpen(true)}
+            className="gap-1.5 text-muted-foreground hover:text-foreground"
+          >
+            <LogOut className="h-4 w-4" />
+            Quitter cette session
+          </Button>
+        </div>
+      )}
+
       <ReservationBar
         count={selectedIds.size}
         isPending={isReserving}
@@ -151,6 +176,17 @@ export function QuranSessionView({ session }: QuranSessionViewProps) {
         sessionTitle={session.title}
         assignments={session.juz_assignments}
         currentUserId={user?.id ?? ''}
+      />
+
+      <LeaveSessionDialog
+        open={leaveOpen}
+        onOpenChange={setLeaveOpen}
+        communityId={session.community_id}
+        sessionId={session.id}
+        sessionTitle={session.title}
+        sessionType={session.session_type}
+        reservedCount={myUncompletedJuzCount}
+        completedCount={myCompletedJuzCount}
       />
     </div>
   )
