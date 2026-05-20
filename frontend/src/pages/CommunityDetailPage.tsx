@@ -221,18 +221,6 @@ export default function CommunityDetailPage() {
         />
       )}
 
-      {/* Quitter la communauté */}
-      <div className="pt-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setLeaveOpen(true)}
-          className="text-muted-foreground hover:text-destructive hover:border-destructive/50"
-        >
-          Quitter la communauté
-        </Button>
-      </div>
-
       {/* Sheet membres */}
       <MembersSheet
         open={membersOpen}
@@ -240,6 +228,11 @@ export default function CommunityDetailPage() {
         community={community}
         currentUserId={currentUserId}
         isCurrentUserAdmin={isAdmin}
+        currentUserIsMember={true}
+        onLeaveCommunity={() => {
+          setMembersOpen(false)
+          setLeaveOpen(true)
+        }}
       />
 
       <LeaveCommunityDialog

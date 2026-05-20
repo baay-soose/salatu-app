@@ -1,3 +1,5 @@
+import { LogOut } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import {
   Sheet,
   SheetContent,
@@ -14,6 +16,8 @@ interface MembersSheetProps {
   community: CommunityDetail
   currentUserId: string
   isCurrentUserAdmin: boolean
+  currentUserIsMember?: boolean
+  onLeaveCommunity?: () => void
 }
 
 export function MembersSheet({
@@ -22,6 +26,7 @@ export function MembersSheet({
   community,
   currentUserId,
   isCurrentUserAdmin,
+  onLeaveCommunity,
 }: MembersSheetProps) {
   const sorted = [...community.members].sort((a, b) => {
     if (a.role === 'admin' && b.role !== 'admin') return -1
@@ -54,6 +59,22 @@ export function MembersSheet({
             />
           ))}
         </div>
+
+        {onLeaveCommunity && (
+          <div className="mt-6 border-t pt-4">
+            <Button
+              variant="ghost"
+              className="w-full gap-1.5 text-muted-foreground hover:bg-destructive/5 hover:text-destructive"
+              onClick={onLeaveCommunity}
+            >
+              <LogOut className="h-4 w-4" />
+              Quitter la communauté
+            </Button>
+            <p className="mt-1.5 text-center text-xs text-muted-foreground">
+              Vos contributions resteront visibles dans les sessions où vous avez participé.
+            </p>
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   )

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { MembersSheet } from '@/components/communities/MembersSheet'
 import type { CommunityDetail } from '@/api/types'
@@ -114,6 +115,63 @@ describe('MembersSheet', () => {
       />,
     )
     expect(actionTriggers()).toHaveLength(0)
+  })
+
+  it('affiche le bouton Quitter si onLeaveCommunity est fourni', () => {
+    render(
+      <MembersSheet
+        open={true}
+        onOpenChange={vi.fn()}
+        community={COMMUNITY}
+        currentUserId="u2"
+        isCurrentUserAdmin={false}
+        onLeaveCommunity={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /quitter la communauté/i })).toBeInTheDocument()
+  })
+
+  it("n'affiche pas le bouton Quitter si onLeaveCommunity est absent", () => {
+    render(
+      <MembersSheet
+        open={true}
+        onOpenChange={vi.fn()}
+        community={COMMUNITY}
+        currentUserId="u2"
+        isCurrentUserAdmin={false}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /quitter la communauté/i })).not.toBeInTheDocument()
+  })
+
+  it('appelle onLeaveCommunity au clic sur le bouton Quitter', async () => {
+    const onLeave = vi.fn()
+    render(
+      <MembersSheet
+        open={true}
+        onOpenChange={vi.fn()}
+        community={COMMUNITY}
+        currentUserId="u2"
+        isCurrentUserAdmin={false}
+        onLeaveCommunity={onLeave}
+      />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /quitter la communauté/i }))
+    expect(onLeave).toHaveBeenCalledOnce()
+  })
+
+  it('affiche le texte aide sous le bouton Quitter', () => {
+    render(
+      <MembersSheet
+        open={true}
+        onOpenChange={vi.fn()}
+        community={COMMUNITY}
+        currentUserId="u2"
+        isCurrentUserAdmin={false}
+        onLeaveCommunity={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/contributions resteront visibles/i)).toBeInTheDocument()
   })
 
   it("trie l'admin en premier, puis les autres par nom alphabétique", () => {

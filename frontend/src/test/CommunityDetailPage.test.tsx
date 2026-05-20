@@ -106,4 +106,21 @@ describe('CommunityDetailPage', () => {
       expect(screen.getByText(/introuvable/i)).toBeInTheDocument()
     })
   })
+
+  it('le bouton Quitter la communauté est dans le sheet membres, pas sur la page', async () => {
+    const { communitiesApi } = await import('@/api/communities')
+    vi.mocked(communitiesApi.get).mockResolvedValueOnce(MOCK_DETAIL)
+
+    renderDetail()
+    await waitFor(() => screen.getByText('2 personnes'))
+
+    // Not on page body
+    expect(screen.queryByRole('button', { name: /quitter la communauté/i })).not.toBeInTheDocument()
+
+    // Open members sheet → button appears
+    await userEvent.click(screen.getByRole('button', { name: /membres/i }))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /quitter la communauté/i })).toBeInTheDocument()
+    })
+  })
 })
