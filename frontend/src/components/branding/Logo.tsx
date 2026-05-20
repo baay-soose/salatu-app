@@ -14,7 +14,7 @@ export function Logo({ size = 36, showText = true, className }: Props) {
         <img
           src="/logo-128.png"
           alt="Niyya"
-          className="absolute -top-[5%] -left-[5%] w-[110%] h-[110%] object-cover"
+          className="absolute -top-[7%] -left-[7%] w-[114%] h-[114%] object-cover"
         />
       </div>
       {showText && (
