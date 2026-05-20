@@ -72,7 +72,8 @@
       "Bash(.venv/bin/python -m pytest tests/test_leave_community.py tests/test_prayer_sessions.py -x --tb=short -q)",
       "Bash(.venv/Scripts/python.exe -m pytest tests/test_leave_community.py tests/test_prayer_sessions.py -x --tb=short -q)",
       "Bash(.venv/Scripts/python.exe -m pytest -x --tb=short -q)",
-      "Bash(.venv/Scripts/python.exe -m pytest tests/test_leave_session.py -x --tb=short -q)"
+      "Bash(.venv/Scripts/python.exe -m pytest tests/test_leave_session.py -x --tb=short -q)",
+      "Bash(\".venv\\\\Scripts\\\\python.exe\" -m pytest tests/ -x -q)"
     ]
   }
 }
