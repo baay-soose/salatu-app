@@ -4,7 +4,7 @@ interface Props {
   className?: string
 }
 
-export function Logo({ size = 38, showText = true, className }: Props) {
+export function Logo({ size = 50, showText = true, className }: Props) {
   return (
     <div className={`flex items-center gap-2 ${className ?? ''}`}>
       <img
@@ -12,7 +12,7 @@ export function Logo({ size = 38, showText = true, className }: Props) {
         alt="Niyya"
         width={size}
         height={size}
-        className="rounded-[20%]"
+        className="rounded-[10%]"
       />
       {showText && (
         <span className="font-bold text-emerald-700 text-xl select-none">Niyya</span>
