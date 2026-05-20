@@ -69,7 +69,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-emerald-50 to-white px-4">
+    <div className="flex min-h-screen flex-col bg-gradient-to-b from-emerald-50 to-white dark:from-gray-950 dark:to-gray-900 px-4">
       <div className="flex-1 flex flex-col items-center justify-center">
         <div className="mb-8 text-center flex flex-col items-center">
           <Logo size={48} showText />
@@ -77,9 +77,9 @@ export default function LoginPage() {
         </div>
 
         {unverifiedEmail && (
-          <div className="w-full max-w-sm mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <div className="w-full max-w-sm mb-4 rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
             <p className="font-medium mb-1">Email non vérifié</p>
-            <p className="text-amber-700 mb-2">
+            <p className="text-amber-700 dark:text-amber-400 mb-2">
               Vérifiez votre boîte mail ({unverifiedEmail}) et cliquez sur le lien de confirmation.
             </p>
             <Button
@@ -95,13 +95,13 @@ export default function LoginPage() {
         )}
 
         {rateLimited && (
-          <div className="w-full max-w-sm mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <div className="w-full max-w-sm mb-4 rounded-lg border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/30 px-4 py-3 text-sm text-red-900 dark:text-red-300">
             <p className="font-medium mb-1">Trop de tentatives</p>
-            <p className="text-red-800 mt-1">
+            <p className="text-red-800 dark:text-red-400 mt-1">
               Pour des raisons de sécurité, vous devez patienter{' '}
               {Math.ceil(rateLimited.retryAfter / 60)} minutes avant de réessayer.
             </p>
-            <p className="text-xs text-red-700 mt-2">
+            <p className="text-xs text-red-700 dark:text-red-500 mt-2">
               Si vous avez oublié votre mot de passe, utilisez{' '}
               <Link to="/forgot-password" className="underline font-medium">
                 la récupération
@@ -166,7 +166,7 @@ export default function LoginPage() {
       </Card>
       </div>
 
-      <footer className="py-6 text-sm text-slate-500 text-center">
+      <footer className="py-6 text-sm text-slate-500 dark:text-gray-500 text-center">
         © {new Date().getFullYear()} BSN, Inc. Tous les droits sont réservés.
       </footer>
     </div>

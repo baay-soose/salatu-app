@@ -1,7 +1,6 @@
 import { Link, Outlet } from 'react-router-dom'
 import { Logo } from '@/components/branding/Logo'
 import { UserMenu } from '@/components/user/UserMenu'
-import { ThemeToggle } from './ThemeToggle'
 
 export function AppLayout() {
   return (
@@ -23,8 +22,6 @@ export function AppLayout() {
       <footer className="py-3 text-sm text-slate-500 text-center border-t dark:border-gray-800 dark:text-gray-500">
         © {new Date().getFullYear()} BSN, Inc. Tous les droits sont réservés.
       </footer>
-
-      <ThemeToggle />
     </div>
   )
 }
