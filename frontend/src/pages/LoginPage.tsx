@@ -166,7 +166,7 @@ export default function LoginPage() {
       </Card>
       </div>
 
-      <footer className="py-6 text-sm text-slate-500 dark:text-gray-500 text-center">
+      <footer className="py-3 text-sm text-slate-500 dark:text-gray-500 text-center">
         © {new Date().getFullYear()} BSN, Inc. Tous les droits sont réservés.
       </footer>
     </div>

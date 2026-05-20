@@ -76,7 +76,7 @@ export default function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="px-6 py-6 text-center text-sm text-slate-500 dark:text-gray-500 border-t border-slate-100 dark:border-gray-800">
+      <footer className="px-6 py-3 text-center text-sm text-slate-500 dark:text-gray-500 border-t border-slate-100 dark:border-gray-800">
         © {new Date().getFullYear()} BSN, Inc. Tous les droits sont réservés.
       </footer>
     </div>
