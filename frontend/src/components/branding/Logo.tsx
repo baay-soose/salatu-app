@@ -8,13 +8,13 @@ export function Logo({ size = 36, showText = true, className }: Props) {
   return (
     <div className={`flex items-center gap-2 ${className ?? ''}`}>
       <div
-        className="rounded-[22%] overflow-hidden shrink-0 relative"
+        className="rounded-[22%] overflow-hidden shrink-0"
         style={{ width: size, height: size }}
       >
         <img
           src="/logo-128.png"
           alt="Niyya"
-          className="absolute -top-[1.5%] -left-[1.5%] w-[103%] h-[103%] object-cover"
+          className="block w-full h-full object-cover"
         />
       </div>
       {showText && (
