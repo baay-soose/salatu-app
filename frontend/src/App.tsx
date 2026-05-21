@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from '@/components/ui/sonner'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
-import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import LoginPage from '@/pages/LoginPage'
 import RegisterPage from '@/pages/RegisterPage'
 import CheckEmailPage from '@/pages/CheckEmailPage'
@@ -48,7 +47,6 @@ export default function App() {
 
         <Toaster richColors position="top-center" />
       </BrowserRouter>
-      <ThemeToggle />
     </QueryClientProvider>
   )
 }

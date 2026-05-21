@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ChevronDown, LogOut, UserCog } from 'lucide-react'
+import { ChevronDown, LogOut, Moon, UserCog } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { useTheme } from '@/hooks/useTheme'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -9,11 +10,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Switch } from '@/components/ui/switch'
 import { avatarColorClass, getInitials } from '@/lib/avatarUtils'
 import { AccountSheet } from './AccountSheet'
 
 export function UserMenu() {
   const { user, logout } = useAuth()
+  const { theme, toggle } = useTheme()
   const [accountSheetOpen, setAccountSheetOpen] = useState(false)
 
   if (!user) return null
@@ -58,6 +61,19 @@ export function UserMenu() {
             >
               <UserCog className="w-4 h-4 mr-2 text-slate-600 dark:text-slate-400" />
               Mon compte
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              onSelect={(e) => e.preventDefault()}
+              className="cursor-default focus:bg-transparent"
+            >
+              <Moon className="w-4 h-4 mr-2 text-slate-600 dark:text-slate-400 shrink-0" />
+              <span className="flex-1">Mode sombre</span>
+              <Switch
+                checked={theme === 'dark'}
+                onCheckedChange={toggle}
+                aria-label="Activer le mode sombre"
+              />
             </DropdownMenuItem>
           </div>
 

@@ -6,8 +6,13 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { UserMenu } from '@/components/user/UserMenu'
 
 const mockLogout = vi.fn()
+const mockToggle = vi.fn()
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() }, Toaster: () => null }))
+
+vi.mock('@/hooks/useTheme', () => ({
+  useTheme: () => ({ theme: 'light', toggle: mockToggle }),
+}))
 
 vi.mock('@/api/auth', () => ({
   authApi: {
@@ -58,6 +63,7 @@ function renderMenu() {
 describe('UserMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    localStorage.clear()
   })
 
   it('affiche le bouton trigger avec les initiales', () => {
@@ -102,5 +108,21 @@ describe('UserMenu', () => {
     await waitFor(() => {
       expect(screen.getByText('Gérez vos informations personnelles')).toBeInTheDocument()
     })
+  })
+
+  it('affiche le toggle "Mode sombre" dans le dropdown', async () => {
+    renderMenu()
+    await userEvent.click(screen.getByRole('button'))
+    await waitFor(() => {
+      expect(screen.getByText('Mode sombre')).toBeInTheDocument()
+    })
+  })
+
+  it('appelle toggle au clic sur le switch de thème', async () => {
+    renderMenu()
+    await userEvent.click(screen.getByRole('button'))
+    await waitFor(() => screen.getByRole('switch'))
+    await userEvent.click(screen.getByRole('switch'))
+    expect(mockToggle).toHaveBeenCalledOnce()
   })
 })
