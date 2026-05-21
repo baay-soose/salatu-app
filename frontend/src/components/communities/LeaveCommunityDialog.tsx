@@ -209,7 +209,7 @@ export function LeaveCommunityDialog({ open, onOpenChange, communityId, communit
 
         <DialogFooter>
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={() => onOpenChange(false)}
             disabled={isLeaving}
           >

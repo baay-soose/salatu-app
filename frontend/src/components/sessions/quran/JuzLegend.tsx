@@ -3,7 +3,7 @@ export function JuzLegend() {
     <div className="space-y-2">
       <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-4 w-4 rounded border border-border bg-white" />
+          <span className="inline-block h-4 w-4 rounded border border-border bg-card" />
           Libre
         </span>
         <span className="flex items-center gap-1.5">

@@ -17,7 +17,7 @@ export function ReservationBar({ count, isPending, onConfirm, onCancel }: Reserv
           {count} juz sélectionné{count > 1 ? 's' : ''}
         </p>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={onCancel} disabled={isPending}>
+          <Button variant="ghost" size="sm" onClick={onCancel} disabled={isPending}>
             Annuler
           </Button>
           <Button size="sm" onClick={onConfirm} disabled={isPending}>

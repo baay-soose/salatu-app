@@ -62,7 +62,7 @@ export function DeleteCommunityDialog({
 
         <DialogFooter>
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={() => {
               setConfirm('')
               onOpenChange(false)

@@ -99,7 +99,7 @@ export function ContinueContributingDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => handleOpenChange(false)}>
+          <Button variant="ghost" onClick={() => handleOpenChange(false)}>
             Annuler
           </Button>
           <Button onClick={handleSubmit} disabled={!isValid || isPending}>

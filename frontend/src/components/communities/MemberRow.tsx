@@ -132,7 +132,7 @@ export function MemberRow({
           </DialogHeader>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => setRemoveOpen(false)}
               disabled={isRemoving}
             >

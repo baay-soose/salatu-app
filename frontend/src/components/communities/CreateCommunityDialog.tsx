@@ -103,7 +103,7 @@ export function CreateCommunityDialog({ open, onOpenChange }: Props) {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >

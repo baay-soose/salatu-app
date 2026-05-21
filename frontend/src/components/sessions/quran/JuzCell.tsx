@@ -22,7 +22,7 @@ export function getJuzCellState(
 }
 
 const CELL_CLASSES: Record<JuzCellState, string> = {
-  free: 'bg-white border-border hover:border-primary/60 hover:bg-primary/5 cursor-pointer',
+  free: 'bg-card border-border hover:border-primary/60 hover:bg-primary/5 cursor-pointer',
   selected: 'bg-primary/15 border-primary ring-1 ring-primary cursor-pointer',
   mine: 'bg-primary/20 border-primary/50 cursor-pointer',
   'mine-completed': 'bg-primary text-primary-foreground border-primary cursor-pointer',

@@ -64,7 +64,7 @@ export function DeleteSessionDialog({
 
         <DialogFooter>
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={() => {
               setConfirm('')
               onOpenChange(false)

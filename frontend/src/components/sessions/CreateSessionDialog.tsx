@@ -453,7 +453,7 @@ export function CreateSessionDialog({ open, onOpenChange, communityId }: Props) 
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 onClick={() => onOpenChange(false)}
                 disabled={isPending}
               >
