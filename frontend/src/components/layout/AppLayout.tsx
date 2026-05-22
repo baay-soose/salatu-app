@@ -19,7 +19,7 @@ export function AppLayout() {
         <Outlet />
       </main>
 
-      <footer className="py-3 text-sm text-slate-500 text-center dark:text-gray-500">
+      <footer className="bg-white/80 backdrop-blur-sm dark:bg-gray-900/80 py-3 text-sm text-slate-500 text-center dark:text-gray-500">
         © {new Date().getFullYear()} BSN, Inc. Tous les droits sont réservés.
       </footer>
     </div>
