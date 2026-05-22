@@ -105,8 +105,12 @@ async def create_session(
                 ))
 
     await db.commit()
-    await db.refresh(session)
-    return session
+    result = await db.execute(
+        select(PrayerSession)
+        .options(selectinload(PrayerSession.creator))
+        .where(PrayerSession.id == session.id)
+    )
+    return result.scalar_one()
 
 
 @router.get("/communities/{community_id}/sessions", response_model=list[PrayerSessionRead])
@@ -115,6 +119,7 @@ async def list_sessions(community_id: uuid.UUID, db: DBSession, current_user: Cu
 
     result = await db.execute(
         select(PrayerSession)
+        .options(selectinload(PrayerSession.creator))
         .where(PrayerSession.community_id == community_id)
         .order_by(PrayerSession.created_at.desc())
     )
@@ -126,6 +131,7 @@ async def get_session(session_id: uuid.UUID, db: DBSession, current_user: Curren
     result = await db.execute(
         select(PrayerSession)
         .options(
+            selectinload(PrayerSession.creator),
             selectinload(PrayerSession.contributions).selectinload(Contribution.user),
             selectinload(PrayerSession.juz_assignments).selectinload(JuzAssignment.user),
         )
@@ -256,8 +262,12 @@ async def update_session(
         setattr(session, field, value)
 
     await db.commit()
-    await db.refresh(session)
-    return session
+    result = await db.execute(
+        select(PrayerSession)
+        .options(selectinload(PrayerSession.creator))
+        .where(PrayerSession.id == session_id)
+    )
+    return result.scalar_one()
 
 
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -281,8 +291,12 @@ async def close_session(session_id: uuid.UUID, db: DBSession, current_user: Curr
 
     session.status = SessionStatus.complete
     await db.commit()
-    await db.refresh(session)
-    return session
+    result = await db.execute(
+        select(PrayerSession)
+        .options(selectinload(PrayerSession.creator))
+        .where(PrayerSession.id == session_id)
+    )
+    return result.scalar_one()
 
 
 # ---------------------------------------------------------------------------

@@ -13,11 +13,11 @@ describe('Logo', () => {
     expect(screen.queryByText('Niyya')).not.toBeInTheDocument()
   })
 
-  it('applique la taille via width/height sur l\'image', () => {
+  it('applique la taille via style sur le conteneur de l\'image', () => {
     render(<Logo size={80} />)
     const img = screen.getByRole('img', { name: /niyya/i })
-    expect(img).toHaveAttribute('width', '80')
-    expect(img).toHaveAttribute('height', '80')
+    const wrapper = img.parentElement!
+    expect(wrapper).toHaveStyle({ width: '80px', height: '80px' })
   })
 
   it('applique une className personnalisée au conteneur', () => {

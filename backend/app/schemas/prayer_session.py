@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 
 from app.models.prayer_session import SessionStatus, SessionType
@@ -66,6 +66,12 @@ class PrayerSessionUpdate(BaseModel):
 # Schémas de lecture
 # ---------------------------------------------------------------------------
 
+class SessionCreator(BaseModel):
+    user_id: uuid.UUID = Field(validation_alias=AliasChoices('user_id', 'id'))
+    full_name: str
+    model_config = {"from_attributes": True}
+
+
 class PrayerSessionRead(BaseModel):
     id: uuid.UUID
     community_id: uuid.UUID
@@ -78,6 +84,7 @@ class PrayerSessionRead(BaseModel):
     khatm_repetitions: int | None
     content_name: str | None
     target_count: int | None
+    creator: SessionCreator | None = None
 
     model_config = {"from_attributes": True}
 

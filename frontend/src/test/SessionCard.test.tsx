@@ -16,6 +16,7 @@ const BASE: PrayerSession = {
   status: 'active',
   created_by: 'u1',
   created_at: new Date().toISOString(),
+  creator: { user_id: 'u1', full_name: 'Baay Soose' },
 }
 
 function renderCard(session: PrayerSession) {
@@ -86,5 +87,21 @@ describe('SessionCard', () => {
     renderCard(druss)
     expect(screen.getByText(/Druss/)).toBeInTheDocument()
     expect(screen.getByText(/Tuhfatu/)).toBeInTheDocument()
+  })
+
+  it('affiche "Créée par [nom]" quand le créateur est présent', () => {
+    renderCard(BASE)
+    expect(screen.getByText('Créée par Baay Soose')).toBeInTheDocument()
+  })
+
+  it('n\'affiche pas la ligne créateur quand creator est null', () => {
+    renderCard({ ...BASE, creator: null })
+    expect(screen.queryByText(/Créée par/)).not.toBeInTheDocument()
+  })
+
+  it('affiche le nom du créateur tronqué dans un élément block', () => {
+    renderCard(BASE)
+    const el = screen.getByText('Créée par Baay Soose')
+    expect(el.tagName).toBe('P')
   })
 })

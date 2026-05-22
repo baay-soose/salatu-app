@@ -62,6 +62,11 @@ export interface WirdSessionCreate {
 
 export type PrayerSessionCreate = QuranSessionCreate | DrussSessionCreate | WirdSessionCreate
 
+export interface SessionCreator {
+  user_id: string
+  full_name: string
+}
+
 // Lecture — liste
 export interface PrayerSession {
   id: string
@@ -75,6 +80,7 @@ export interface PrayerSession {
   khatm_repetitions: number | null
   content_name: string | null
   target_count: number | null
+  creator: SessionCreator | null
 }
 
 export interface ContributionRead {

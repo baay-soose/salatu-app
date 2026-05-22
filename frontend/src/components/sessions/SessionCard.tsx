@@ -31,18 +31,18 @@ function SessionStats({ session }: { session: PrayerSession }) {
   if (session.session_type === 'quran') {
     const total = session.khatm_repetitions ? session.khatm_repetitions * 30 : 30
     return (
-      <span className="text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground truncate">
         {meta.emoji} {meta.label} · {total} juz
-      </span>
+      </p>
     )
   }
 
   return (
-    <span className="text-sm text-muted-foreground truncate">
+    <p className="text-sm text-muted-foreground truncate">
       {meta.emoji} {meta.label}
       {session.content_name && ` · ${session.content_name}`}
       {session.target_count != null && ` · objectif ${session.target_count.toLocaleString()}`}
-    </span>
+    </p>
   )
 }
 
@@ -64,6 +64,12 @@ export function SessionCard({ session }: Props) {
               {STATUS_LABEL[session.status]}
             </Badge>
           </div>
+
+          {session.creator && (
+            <p className="text-xs text-muted-foreground truncate">
+              Créée par {session.creator.full_name}
+            </p>
+          )}
 
           {(session.deadline || session.status === 'complete') && (
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
