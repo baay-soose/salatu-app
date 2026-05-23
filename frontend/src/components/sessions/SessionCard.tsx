@@ -65,25 +65,26 @@ export function SessionCard({ session }: Props) {
             </Badge>
           </div>
 
-          {session.creator && (
-            <p className="text-xs text-muted-foreground truncate">
-              Créée par {session.creator.full_name}
-            </p>
-          )}
-
-          {(session.deadline || session.status === 'complete') && (
-            <div className="flex items-center gap-4 text-sm text-muted-foreground">
-              {session.deadline && (
-                <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5" />
-                  {formatDeadline(session.deadline)}
-                </span>
-              )}
-              {session.status === 'complete' && (
-                <span className="flex items-center gap-1 text-blue-600">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Terminée
-                </span>
+          {(session.deadline || session.status === 'complete' || session.creator) && (
+            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <div className="flex items-center gap-3 shrink-0">
+                {session.deadline && (
+                  <span className="flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5" />
+                    {formatDeadline(session.deadline)}
+                  </span>
+                )}
+                {session.status === 'complete' && (
+                  <span className="flex items-center gap-1 text-blue-600">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Terminée
+                  </span>
+                )}
+              </div>
+              {session.creator && (
+                <p className="truncate text-right min-w-0">
+                  Créée par {session.creator.full_name}
+                </p>
               )}
             </div>
           )}
