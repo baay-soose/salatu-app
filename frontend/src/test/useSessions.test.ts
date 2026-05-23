@@ -42,6 +42,7 @@ describe('getRefetchInterval', () => {
     deadline: null,
     created_by: null,
     created_at: '',
+    creator: null,
     total_pledged: null,
     total_completed: null,
     completion_percentage: 0,

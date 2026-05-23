@@ -40,6 +40,7 @@ const MOCK_SESSION: PrayerSessionDetail = {
   status: 'active',
   created_by: 'u1',
   created_at: new Date().toISOString(),
+  creator: null,
   total_pledged: 6000,
   total_completed: 3200,
   completion_percentage: 32,

@@ -48,6 +48,7 @@ const BASE_SESSION: PrayerSessionDetail = {
   status: 'active',
   created_by: 'u1',
   created_at: new Date().toISOString(),
+  creator: null,
   total_pledged: null,
   total_completed: null,
   completion_percentage: 0,
