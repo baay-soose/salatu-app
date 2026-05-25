@@ -131,6 +131,34 @@ export interface PrayerSessionDetail extends PrayerSession {
   my_juz_count: number | null
 }
 
+// Notifications
+export type NotificationType =
+  | 'member_promoted'
+  | 'new_admin'
+  | 'session_created'
+  | 'objective_reached'
+  | 'milestone_50'
+  | 'milestone_75'
+  | 'new_member'
+  | 'member_removed'
+  | 'session_closed'
+
+export interface Notification {
+  id: string
+  type: NotificationType
+  title: string
+  body: string
+  link: string | null
+  read_at: string | null
+  created_at: string
+}
+
+export interface NotificationListResponse {
+  notifications: Notification[]
+  total: number
+  unread_count: number
+}
+
 // Auth
 export interface TokenPair {
   access_token: string

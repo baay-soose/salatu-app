@@ -42,3 +42,8 @@ class User(Base):
         back_populates="user",
         passive_deletes=True,
     )
+    notifications: Mapped[list[Notification]] = relationship(
+        "Notification",
+        back_populates="user",
+        passive_deletes=True,
+    )

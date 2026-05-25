@@ -1,5 +1,6 @@
 import { Link, Outlet } from 'react-router-dom'
 import { Logo } from '@/components/branding/Logo'
+import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { UserMenu } from '@/components/user/UserMenu'
 
 export function AppLayout() {
@@ -11,7 +12,10 @@ export function AppLayout() {
             <Logo size={36} showText />
           </Link>
 
-          <UserMenu />
+          <div className="flex items-center gap-1">
+            <NotificationBell />
+            <UserMenu />
+          </div>
         </div>
       </header>
 

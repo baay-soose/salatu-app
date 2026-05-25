@@ -18,7 +18,9 @@ from app.schemas.community import (
     LeaveImpactResponse,
     MemberRead,
 )
+from app.models.notification import NotificationType
 from app.services.communities import compute_leave_impact, require_membership
+from app.services.notification_service import create_notification, create_notifications_bulk
 
 router = APIRouter(prefix="/communities", tags=["communities"])
 
@@ -140,6 +142,7 @@ async def join_community(payload: CommunityJoin, db: DBSession, current_user: Cu
         )
     )
     existing = already.scalar_one_or_none()
+    is_new = existing is None
     if existing:
         if existing.left_at is None:
             raise HTTPException(
@@ -153,6 +156,24 @@ async def join_community(payload: CommunityJoin, db: DBSession, current_user: Cu
             community_id=community.id,
             role=MemberRole.membre,
         ))
+
+    if is_new:
+        admins_result = await db.execute(
+            select(CommunityMember.user_id)
+            .where(CommunityMember.community_id == community.id)
+            .where(CommunityMember.role == MemberRole.admin)
+            .where(CommunityMember.left_at.is_(None))
+        )
+        admin_ids = [row[0] for row in admins_result.all()]
+        if admin_ids:
+            await create_notifications_bulk(
+                db,
+                user_ids=admin_ids,
+                type=NotificationType.NEW_MEMBER,
+                title=f"Nouveau membre dans {community.name}",
+                body=f"{current_user.full_name} a rejoint votre communauté.",
+                link=f"/communities/{community.id}",
+            )
 
     await db.commit()
     await db.refresh(community)
@@ -237,6 +258,34 @@ async def promote_member(
         )
 
     target.role = MemberRole.admin
+
+    comm_obj = await db.scalar(select(Community).where(Community.id == community_id))
+    if comm_obj:
+        await create_notification(
+            db,
+            user_id=user_id,
+            type=NotificationType.MEMBER_PROMOTED,
+            title="Vous êtes maintenant admin",
+            body=f"Vous avez été promu admin de la communauté « {comm_obj.name} ».",
+            link=f"/communities/{community_id}",
+        )
+        other_result = await db.execute(
+            select(CommunityMember.user_id)
+            .where(CommunityMember.community_id == community_id)
+            .where(CommunityMember.user_id != user_id)
+            .where(CommunityMember.left_at.is_(None))
+        )
+        other_ids = [row[0] for row in other_result.all()]
+        if other_ids:
+            await create_notifications_bulk(
+                db,
+                user_ids=other_ids,
+                type=NotificationType.NEW_ADMIN,
+                title=f"Nouvel admin dans {comm_obj.name}",
+                body=f"{target.user.full_name} est maintenant admin de votre communauté.",
+                link=f"/communities/{community_id}",
+            )
+
     await db.commit()
 
     return MemberRead(
@@ -367,4 +416,16 @@ async def remove_member(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Membre introuvable")
 
     target.left_at = utcnow_naive()
+
+    comm_obj = await db.scalar(select(Community).where(Community.id == community_id))
+    if comm_obj:
+        await create_notification(
+            db,
+            user_id=user_id,
+            type=NotificationType.MEMBER_REMOVED,
+            title="Vous avez été retiré d'une communauté",
+            body=f"Vous avez été retiré de la communauté « {comm_obj.name} ».",
+            link=None,
+        )
+
     await db.commit()

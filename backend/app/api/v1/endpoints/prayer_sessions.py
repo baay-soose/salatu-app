@@ -9,7 +9,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
 from app.core.deps import CurrentUser, DBSession
-from app.models.community import CommunityMember
+from app.models.community import Community, CommunityMember
+from app.models.notification import NotificationType
 from app.models.contribution import Contribution
 from app.models.juz_assignment import JuzAssignment
 from app.models.prayer_session import PrayerSession, SessionStatus, SessionType
@@ -25,6 +26,7 @@ from app.schemas.prayer_session import (
     QuranSessionCreate,
 )
 from app.services.communities import require_membership
+from app.services.notification_service import create_notifications_bulk
 from app.services.sessions import leave_druss_wird_session, leave_quran_session
 
 router = APIRouter(tags=["sessions"])
@@ -103,6 +105,25 @@ async def create_session(
                     juz_number=juz,
                     repetition_index=rep,
                 ))
+
+    community = await db.scalar(select(Community).where(Community.id == community_id))
+    if community:
+        notif_members_result = await db.execute(
+            select(CommunityMember.user_id)
+            .where(CommunityMember.community_id == community_id)
+            .where(CommunityMember.user_id != current_user.id)
+            .where(CommunityMember.left_at.is_(None))
+        )
+        notif_member_ids = [row[0] for row in notif_members_result.all()]
+        if notif_member_ids:
+            await create_notifications_bulk(
+                db,
+                user_ids=notif_member_ids,
+                type=NotificationType.SESSION_CREATED,
+                title=f"Nouvelle session : {session.title}",
+                body=f"{current_user.full_name} a créé une nouvelle session dans « {community.name} ».",
+                link=f"/sessions/{session.id}",
+            )
 
     await db.commit()
     result = await db.execute(
@@ -290,6 +311,24 @@ async def close_session(session_id: uuid.UUID, db: DBSession, current_user: Curr
         )
 
     session.status = SessionStatus.complete
+
+    closed_members_result = await db.execute(
+        select(CommunityMember.user_id)
+        .where(CommunityMember.community_id == session.community_id)
+        .where(CommunityMember.left_at.is_(None))
+        .where(CommunityMember.user_id != current_user.id)
+    )
+    closed_member_ids = [row[0] for row in closed_members_result.all()]
+    if closed_member_ids:
+        await create_notifications_bulk(
+            db,
+            user_ids=closed_member_ids,
+            type=NotificationType.SESSION_CLOSED,
+            title="Une session est terminée",
+            body=f"La session « {session.title} » a été clôturée.",
+            link=f"/sessions/{session_id}",
+        )
+
     await db.commit()
     result = await db.execute(
         select(PrayerSession)

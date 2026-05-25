@@ -5,9 +5,11 @@ from sqlalchemy import func, select
 
 from app.core.deps import CurrentUser, DBSession
 from app.models.contribution import Contribution
+from app.models.notification import NotificationType
 from app.models.prayer_session import PrayerSession, SessionStatus, SessionType
 from app.schemas.contribution import AddPledgeRequest, ContributionRead, ProgressIncrementRequest, ReserveRequest
 from app.services.communities import require_membership
+from app.services.notification_service import create_notifications_bulk
 
 router = APIRouter(tags=["contributions"])
 
@@ -128,7 +130,54 @@ async def update_progress(
             ),
         )
 
+    # Milestone check (before updating so we can compute before/after)
+    old_completed = contrib.completed_count
+    total_before = await db.scalar(
+        select(func.coalesce(func.sum(Contribution.completed_count), 0))
+        .where(Contribution.session_id == session_id)
+    ) or 0
+    total_after = total_before - old_completed + new_completed
+
     contrib.completed_count = new_completed
+
+    if session.target_count:
+        pct_before = total_before / session.target_count * 100
+        pct_after = total_after / session.target_count * 100
+
+        notif_type: str | None = None
+        notif_title = ""
+        notif_body = ""
+
+        if pct_before < 100 and pct_after >= 100:
+            notif_type = NotificationType.OBJECTIVE_REACHED
+            notif_title = "Objectif atteint!"
+            notif_body = f"La session « {session.title} » a atteint son objectif!"
+        elif pct_before < 75 and pct_after >= 75:
+            notif_type = NotificationType.MILESTONE_75
+            notif_title = "Étape 75% atteinte!"
+            notif_body = f"La session « {session.title} » a dépassé 75% de son objectif."
+        elif pct_before < 50 and pct_after >= 50:
+            notif_type = NotificationType.MILESTONE_50
+            notif_title = "Étape 50% atteinte!"
+            notif_body = f"La session « {session.title} » a dépassé 50% de son objectif."
+
+        if notif_type is not None:
+            contributors_result = await db.execute(
+                select(Contribution.user_id).distinct()
+                .where(Contribution.session_id == session_id)
+                .where(Contribution.left_at.is_(None))
+            )
+            contributor_ids = [row[0] for row in contributors_result.all()]
+            if contributor_ids:
+                await create_notifications_bulk(
+                    db,
+                    user_ids=contributor_ids,
+                    type=notif_type,
+                    title=notif_title,
+                    body=notif_body,
+                    link=f"/sessions/{session_id}",
+                )
+
     await db.commit()
     await db.refresh(contrib)
     return contrib
